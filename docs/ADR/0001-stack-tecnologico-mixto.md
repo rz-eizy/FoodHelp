@@ -12,7 +12,7 @@ Se adoptará una arquitectura de cliente ligero y servidor robusto bajo una estr
 1. **Estructura del Repositorio:**
    - `/backend`: Ecosistema Spring Boot gestionado de forma independiente con **Maven**.
    - `/frontend`: Ecosistema Android nativo gestionado de forma independiente con **Gradle**.
-2. **Backend (Motor Central):** Se utilizará Spring Boot 3+ (con JDK 21). La persistencia se manejará mediante Spring Data JPA, la seguridad con Spring Security y JWT (stateless), y los procesos asíncronos de monitoreo a través de tareas programadas (`@Scheduled`).
+2. **Backend (Motor Central):** Se utilizará Spring Boot 4+ (con JDK 21). La persistencia se manejará mediante Spring Data JPA, la seguridad con Spring Security y JWT (stateless), y los procesos asíncronos de monitoreo a través de tareas programadas (`@Scheduled`).
 3. **Base de Datos:** PostgreSQL. Seleccionado por su capacidad superior en el manejo de integridad referencial estricta, consultas transaccionales concurrentes y soporte nativo para almacenamiento de estructuras complejas (JSONB para pasos de recetas).
 4. **Frontend (Cliente Móvil):** Aplicación nativa Android implementada en Jetpack Compose. Seguirá el patrón MVVM, delegando todo cálculo complejo al servidor. Se utilizará Dagger Hilt para inyección de dependencias y Retrofit para el consumo de la API REST.
 
