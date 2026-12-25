@@ -14,7 +14,7 @@ pre-commit:
 
     lint-frontend:
       root: "frontend"
-      glob: "app/src/main/java/**/*.kt"
+      glob: "app/src/**/*.kt"
       # Requiere el plugin de ktlint en build.gradle
       run: ./gradlew ktlintFormat
       stage_fixed: true
@@ -22,23 +22,22 @@ pre-commit:
 commit-msg:
   commands:
     conventional-commits:
-      # Exige obligatoriamente un scope de los módulos de FoodHelp
+      # Exige Conventional Commits sin scope y solo ASCII
       run: |
         MSG=$(cat {1})
-        # Scopes definidos: hogar, inventario, recetas, alertas, core, ui, ci
         PATTERN="^(feat|fix|docs|style|refactor|test|chore|ci|perf): [a-zA-Z0-9_ -]{1,100}$"
         
         if ! echo "$MSG" | grep -qE "$PATTERN"; then
           echo ""
           echo " |ERROR| Mensaje de commit inválido. |ERROR|"
-          echo "   Formato requerido : type(scope): descripción corta"
-          echo "   Tipos válidos     : feat|fix|docs|style|refactor|test|chore|ci|perf"
-          echo "   Scopes permitidos : hogar|inventario|recetas|alertas|core|ui|ci"
+          echo "   Formato requerido : tipo: descripcion (sin scope, solo ASCII)"
+          echo "   Tipos validos     : feat|fix|docs|style|refactor|test|chore|ci|perf"
+          echo "   En el cliente la descripcion empieza con la palabra frontend"
           echo ""
-          echo "   Ejemplos válidos:"
-          echo "     feat(inventario): agregar autocompletado de productos"
-          echo "     fix(hogar): corregir concurrencia al unirse por codigo"
-          echo "     chore(ci): actualizar version de spring boot"
+          echo "   Ejemplos validos:"
+          echo "     feat: agregar autocompletado de productos"
+          echo "     fix: corregir concurrencia al unirse por codigo"
+          echo "     ci: frontend workflow de build lint y tests"
           echo ""
           echo "   Mensaje recibido  : $MSG"
           echo ""
@@ -52,6 +51,6 @@ pre-push:
       root: "backend"
       run: mvn test
 
-#    test-frontend:
-#      root: "frontend"
-#      run: ./gradlew testDebugUnitTest
+    test-frontend:
+      root: "frontend"
+      run: ./gradlew testDebugUnitTest
