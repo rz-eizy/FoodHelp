@@ -463,7 +463,6 @@ Utilizado para clasificar los artículos del inventario de despensa:
   - `400 Bad Request`: Si la cantidad a restar es mayor a la cantidad actual disponible (`CantidadInsuficienteException`) o si `cantidad < 1`.
   - `401 Unauthorized`: Token inválido.
   - `404 Not Found`: Artículo inexistente o perteneciente a otro hogar.
-  - `404 Not Found`: Artículo inexistente.
 
 #### `PATCH /api/inventario/{articuloId}`
 - **Autenticación:** Requerida (`Bearer`).
@@ -490,7 +489,6 @@ Utilizado para clasificar los artículos del inventario de despensa:
   - `400 Bad Request`: Cuerpo sin cambios válidos, fecha de vencimiento anterior a hoy o validación fallida (nombre en blanco, cantidad negativa); todas son `SolicitudInvalidaException` o errores de validación con `$.error`.
   - `401 Unauthorized`: Token inválido.
   - `404 Not Found`: Artículo inexistente o perteneciente a otro hogar.
-  - `404 Not Found`: Artículo no encontrado.
 
 #### `DELETE /api/inventario/{articuloId}`
 - **Autenticación:** Requerida (`Bearer`).
@@ -500,7 +498,6 @@ Utilizado para clasificar los artículos del inventario de despensa:
   - `204 No Content`: Eliminado exitosamente.
   - `401 Unauthorized`: Token inválido.
   - `404 Not Found`: Artículo inexistente o perteneciente a otro hogar.
-  - `404 Not Found`: Artículo no encontrado.
 
 ---
 
@@ -552,7 +549,6 @@ Utilizado para clasificar los artículos del inventario de despensa:
   - `200 OK`: `AlertaResponse` con `leida: true`.
   - `401 Unauthorized`: Token inválido.
   - `404 Not Found`: Alerta inexistente o perteneciente a otro hogar.
-  - `404 Not Found`: Alerta no encontrada.
 
 #### `GET /api/alertas/no-leidas/contador`
 - **Autenticación:** Requerida (`Bearer`).
@@ -653,7 +649,7 @@ Utilizado para clasificar los artículos del inventario de despensa:
 ## 7. Recomendaciones Técnicas para el Cliente Android Nativo
 
 ### 7.1. Almacenamiento Seguro del Token
-- Almacenar el JWT emitido por `/api/auth/login` o `/api/auth/registro` con Jetpack Security (`EncryptedSharedPreferences`), cuyas claves viven en el Android Keystore.
+- Almacenar el JWT emitido por `/api/auth/login` o `/api/auth/registro` cifrado con AES-GCM usando una clave del Android Keystore y guardar el resultado en DataStore Preferences, según el ADR 0004 (§5). La biblioteca `security-crypto` (`EncryptedSharedPreferences`) está marcada como obsoleta y no se usa.
 - **Nunca almacenar el JWT en `SharedPreferences` sin cifrar**, ni en archivos o logs: queda expuesto en dispositivos con acceso root o backups.
 
 ### 7.2. Interceptor HTTP Centralizado (OkHttp)

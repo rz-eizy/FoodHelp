@@ -13,11 +13,13 @@
 ## Inventario y recetas
 - Diccionario español→inglés en el servidor para artículos sin `nombreIngles` (Spoonacular solo entiende inglés).
 - RF-04 filtros de inventario (categoría y búsqueda), RF-07 autocompletado de nombres.
+- Renombrar un artículo no actualiza `nombreProducto` de su alerta: `InventarioService.actualizarArticulo` solo sincroniza la alerta cuando cambia `fechaVencimiento`, y `MonitorCaducidadService` tampoco corrige el nombre de las alertas existentes.
+- `GET /api/recetas/sugerencias` responde 200 con `[]` cuando Spoonacular falla o falta la clave (`RecetaIntegrationService.obtenerRecetasPorIngredientes`), mientras que `GET /api/recetas/{id}` responde 502 (`SERVICIO_EXTERNO_NO_DISPONIBLE`); el cliente no puede distinguir «sin recetas» de «proveedor caído».
 - Traducir al español el contenido de las recetas de Spoonacular: título, ingredientes y pasos llegan en inglés.
 
 ## Plataforma y operación
 - ShedLock para el cron con varias instancias.
-- `application.yml` conserva el default de desarrollo `POSTGRES_PASSWORD:123postgresql`: eliminarlo y exigir `.env`.
 - `all-open` para las entidades (hoy son `final` y los `LAZY` no generan proxies).
+- El `Dockerfile` fija `-Duser.timezone=America/Santiago`, pero un comentario de `MonitorCaducidadService` y `docs/API_CONTRACT.md` dicen que la JVM corre en UTC; alinear el comentario y la documentación con la zona real.
 - Pruebas contra PostgreSQL con Testcontainers (hoy los tests usan H2 y las migraciones solo las valida la CI).
 - Digest fijo de las imágenes Docker; TLS en el proxy inverso; CD (publicar imagen).
