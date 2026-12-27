@@ -44,6 +44,12 @@ Ejecutarlos desde `frontend/`:
 * `./gradlew testDebugUnitTest` — ejecuta los tests unitarios.
 * `./gradlew assembleDebug` — compila el APK de depuración.
 
+### Conexión con el backend
+* **Emulador Android:** la URL por defecto en debug es `http://10.0.2.2:8080/` (alias del host donde corre el backend). Levanta el backend en el puerto `8080` (`./mvnw spring-boot:run` desde `backend/`).
+* **Dispositivo físico (USB):** expón el puerto del backend con `adb reverse tcp:8080 tcp:8080` y usa la URL por defecto, o define otra IP.
+* **Otra IP / entorno:** define `API_BASE_URL` en `frontend/local.properties` o pasa `-PAPI_BASE_URL=https://.../` al compilar. El valor debe incluir la barra final.
+* La variante `debug` permite tráfico HTTP en texto plano solo hacia `10.0.2.2` y `localhost`; `release` no permite tráfico en claro y exige definir `API_BASE_URL` (si falta, la app falla al iniciar con un mensaje claro).
+
 ### Estructura de paquetes
 Módulo único `:app`, paquete raíz `com.foodhelp.app`, fuentes en `app/src/main/java/`:
 
