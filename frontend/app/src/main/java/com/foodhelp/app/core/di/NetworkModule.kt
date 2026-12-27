@@ -26,14 +26,6 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 object NetworkModule {
     @Provides
     @Singleton
-    fun provideTokenProvider(): TokenProvider = TokenProvider { null }
-
-    @Provides
-    @Singleton
-    fun provideSesionExpiradaHandler(): SesionExpiradaHandler = SesionExpiradaHandler { }
-
-    @Provides
-    @Singleton
     fun provideJson(): Json = Json {
         ignoreUnknownKeys = true
         explicitNulls = false
