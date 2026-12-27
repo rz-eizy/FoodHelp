@@ -10,4 +10,6 @@
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>
 -->
+    <!-- El token cifrado de DataStore no seria descifrable sin la clave del Keystore. -->
+    <exclude domain="file" path="datastore" />
 </full-backup-content>
