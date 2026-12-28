@@ -2,8 +2,12 @@ package com.foodhelp.app.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination
@@ -17,6 +21,8 @@ import com.foodhelp.app.R
 import com.foodhelp.app.core.ui.component.DestinoPrincipal
 import com.foodhelp.app.core.ui.component.FoodBottomBar
 import com.foodhelp.app.core.ui.component.FoodTopBar
+import com.foodhelp.app.feature.apertura.presentation.AperturaRoute
+import kotlinx.coroutines.launch
 
 @Composable
 fun FoodHelpApp(navController: NavHostController = rememberNavController()) {
@@ -24,8 +30,12 @@ fun FoodHelpApp(navController: NavHostController = rememberNavController()) {
     val destino = backStackEntry?.destination
     val pestana = pestanaDe(destino)
     val esApertura = destino?.hasRoute<Ruta.Apertura>() == true
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val mensajeSesionExpirada = stringResource(R.string.sesion_expirada)
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (destino != null && !esApertura) {
                 if (pestana != null) {
@@ -62,7 +72,20 @@ fun FoodHelpApp(navController: NavHostController = rememberNavController()) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable<Ruta.Apertura> {
-                PantallaProvisional(titulo = stringResource(R.string.app_name))
+                AperturaRoute(
+                    onIrALogin = { sesionExpirada ->
+                        navController.navegarLimpiandoPila(Ruta.Login)
+                        if (sesionExpirada) {
+                            scope.launch { snackbarHostState.showSnackbar(mensajeSesionExpirada) }
+                        }
+                    },
+                    onIrABienvenidaHogar = {
+                        navController.navegarLimpiandoPila(Ruta.BienvenidaHogar)
+                    },
+                    onIrAInventario = {
+                        navController.navegarLimpiandoPila(Ruta.Inventario)
+                    }
+                )
             }
             composable<Ruta.Login> {
                 PantallaProvisional(titulo = stringResource(R.string.pantalla_login))
@@ -153,6 +176,13 @@ private fun tituloDe(destino: NavDestination?): String = when {
     destino?.hasRoute<Ruta.Cuenta>() == true -> stringResource(R.string.pantalla_cuenta)
 
     else -> stringResource(R.string.app_name)
+}
+
+private fun NavHostController.navegarLimpiandoPila(ruta: Ruta) {
+    navigate(ruta) {
+        popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
+    }
 }
 
 private fun NavHostController.navegarAPestana(destino: DestinoPrincipal) {

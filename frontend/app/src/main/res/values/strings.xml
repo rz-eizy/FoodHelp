@@ -32,6 +32,12 @@
     <string name="pantalla_detalle_receta">Detalle de la receta</string>
     <string name="pantalla_cuenta">Cuenta</string>
 
+    <string name="sesion_expirada">Tu sesión expiró. Vuelve a entrar.</string>
+    <string name="error_sin_conexion">No hay conexión. Revisa tu internet y reintenta.</string>
+    <string name="error_generico">Algo salió mal. Inténtalo otra vez.</string>
+    <string name="error_sin_acceso">No tienes acceso a esto.</string>
+    <string name="error_conflicto">Hubo un conflicto. Inténtalo otra vez.</string>
+
     <string name="reintentar">Reintentar</string>
     <string name="cargando">Cargando</string>
 </resources>
