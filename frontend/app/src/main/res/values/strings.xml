@@ -71,6 +71,23 @@
     <string name="cuenta_eliminar_aviso">Tus datos quedarán anonimizados. Esto no se puede deshacer.</string>
     <string name="cuenta_cancelar">Cancelar</string>
 
+    <string name="hogar_bienvenida_mensaje">Comparte la despensa con los de tu casa.</string>
+    <string name="hogar_bienvenida_cuenta">Cuenta</string>
+    <string name="hogar_crear">Crear hogar</string>
+    <string name="hogar_unirme">Unirme con código</string>
+
+    <string name="hogar_nombre">Nombre del hogar</string>
+    <string name="hogar_error_nombre_obligatorio">El nombre del hogar es obligatorio</string>
+    <string name="hogar_error_nombre_max">El nombre no puede superar 100 caracteres</string>
+
+    <string name="hogar_codigo_etiqueta">Código del hogar</string>
+    <string name="hogar_codigo_compartir">Compartir</string>
+    <string name="hogar_codigo_copiar">Copiar</string>
+    <string name="hogar_codigo_continuar">Continuar</string>
+    <string name="hogar_codigo_copiado">Código copiado</string>
+    <string name="hogar_compartir_titulo">Compartir código del hogar</string>
+    <string name="hogar_compartir_texto">Súmate a nuestro hogar en FoodHelp con el código %s.</string>
+
     <string name="reintentar">Reintentar</string>
     <string name="cargando">Cargando</string>
 </resources>

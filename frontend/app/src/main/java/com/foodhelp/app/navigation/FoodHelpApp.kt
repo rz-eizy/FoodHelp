@@ -19,6 +19,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.foodhelp.app.R
 import com.foodhelp.app.core.session.EventosGlobales
 import com.foodhelp.app.core.session.SessionManager
@@ -29,6 +30,9 @@ import com.foodhelp.app.feature.apertura.presentation.AperturaRoute
 import com.foodhelp.app.feature.auth.presentation.LoginRoute
 import com.foodhelp.app.feature.auth.presentation.RegistroRoute
 import com.foodhelp.app.feature.cuenta.presentation.CuentaRoute
+import com.foodhelp.app.feature.hogar.presentation.BienvenidaHogarScreen
+import com.foodhelp.app.feature.hogar.presentation.CodigoCreadoRoute
+import com.foodhelp.app.feature.hogar.presentation.CrearHogarRoute
 import kotlinx.coroutines.launch
 
 @Composable
@@ -139,16 +143,39 @@ fun FoodHelpApp(
                 )
             }
             composable<Ruta.BienvenidaHogar> {
-                PantallaProvisional(titulo = stringResource(R.string.pantalla_bienvenida_hogar))
+                BienvenidaHogarScreen(
+                    onCrear = {
+                        navController.navigate(Ruta.CrearHogar) { launchSingleTop = true }
+                    },
+                    onUnirme = {
+                        navController.navigate(Ruta.UnirseHogar) { launchSingleTop = true }
+                    },
+                    onCuenta = {
+                        navController.navigate(Ruta.Cuenta) { launchSingleTop = true }
+                    }
+                )
             }
             composable<Ruta.CrearHogar> {
-                PantallaProvisional(titulo = stringResource(R.string.pantalla_crear_hogar))
+                CrearHogarRoute(
+                    onIrACodigoCreado = { codigoHogar ->
+                        navController.navigate(Ruta.CodigoCreado(codigoHogar)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onIrAInventario = { navController.navegarLimpiandoPila(Ruta.Inventario) },
+                    onIrALogin = { navController.navegarLimpiandoPila(Ruta.Login) },
+                    onSnackbar = mostrarSnackbar
+                )
             }
             composable<Ruta.UnirseHogar> {
                 PantallaProvisional(titulo = stringResource(R.string.pantalla_unirse_hogar))
             }
-            composable<Ruta.CodigoCreado> {
-                PantallaProvisional(titulo = stringResource(R.string.pantalla_codigo_creado))
+            composable<Ruta.CodigoCreado> { backStackEntry ->
+                val ruta = backStackEntry.toRoute<Ruta.CodigoCreado>()
+                CodigoCreadoRoute(
+                    codigoHogar = ruta.codigoHogar,
+                    onContinuar = { navController.navegarLimpiandoPila(Ruta.Inventario) }
+                )
             }
             composable<Ruta.Inventario> {
                 PantallaProvisional(titulo = stringResource(R.string.pestana_inventario))

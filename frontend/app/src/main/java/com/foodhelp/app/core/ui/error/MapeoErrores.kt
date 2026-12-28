@@ -9,6 +9,7 @@ enum class AccionError {
     REINTENTAR,
     IR_A_LOGIN,
     IR_A_BIENVENIDA_HOGAR,
+    RECARGAR_PERFIL_E_IR_A_INVENTARIO,
     SNACKBAR,
     ERROR_FORMULARIO,
     CAMPOS,
@@ -57,6 +58,11 @@ fun mapearError(error: ApiError): ErrorMapeado = when (error.codigo) {
     CodigoError.SIN_HOGAR -> ErrorMapeado(
         mensaje = null,
         accion = AccionError.IR_A_BIENVENIDA_HOGAR
+    )
+
+    CodigoError.USUARIO_YA_EN_HOGAR -> ErrorMapeado(
+        mensaje = null,
+        accion = AccionError.RECARGAR_PERFIL_E_IR_A_INVENTARIO
     )
 
     CodigoError.ACCESO_DENEGADO, CodigoError.HOGAR_AJENO -> ErrorMapeado(

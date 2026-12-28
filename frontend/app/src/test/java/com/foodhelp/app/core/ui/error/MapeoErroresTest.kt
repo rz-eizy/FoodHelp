@@ -76,6 +76,14 @@ class MapeoErroresTest {
     }
 
     @Test
+    fun `usuario ya en hogar recarga el perfil y va al inventario`() {
+        val mapeado = mapearError(error(CodigoError.USUARIO_YA_EN_HOGAR, statusCode = 409))
+
+        assertEquals(null, mapeado.mensaje)
+        assertEquals(AccionError.RECARGAR_PERFIL_E_IR_A_INVENTARIO, mapeado.accion)
+    }
+
+    @Test
     fun `demasiados intentos bloquea el envio`() {
         val mapeado = mapearError(error(CodigoError.DEMASIADOS_INTENTOS, statusCode = 429))
 
