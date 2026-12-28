@@ -1,3 +1,24 @@
 <resources>
     <string name="app_name">FoodHelp</string>
+
+    <string name="topbar_volver">Volver</string>
+    <string name="topbar_alertas">Alertas</string>
+    <string name="topbar_cuenta">Cuenta</string>
+    <string name="topbar_contador_alertas">%1$d</string>
+    <string name="topbar_contador_maximo">99+</string>
+
+    <string name="pestana_inventario">Inventario</string>
+    <string name="pestana_recetas">Recetas</string>
+    <string name="pestana_hogar">Hogar</string>
+
+    <string name="producto_unidades">%1$d unid.</string>
+    <string name="producto_unidades_categoria">%1$s · %2$s</string>
+    <string name="producto_restar_uno">−1</string>
+
+    <string name="urgencia_vencio_ayer">Venció ayer</string>
+    <string name="urgencia_vence_hoy">Vence hoy</string>
+    <string name="urgencia_vence_manana">Vence mañana</string>
+
+    <string name="reintentar">Reintentar</string>
+    <string name="cargando">Cargando</string>
 </resources>
