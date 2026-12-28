@@ -81,6 +81,12 @@
     <string name="hogar_error_nombre_max">El nombre no puede superar 100 caracteres</string>
 
     <string name="hogar_codigo_etiqueta">Código del hogar</string>
+    <string name="hogar_codigo_contador">%1$d/%2$d</string>
+    <string name="hogar_unirse_accion">Unirme</string>
+    <string name="hogar_error_codigo_obligatorio">El código es obligatorio</string>
+    <string name="hogar_error_codigo_longitud">El código debe tener 10 caracteres</string>
+    <string name="error_hogar_no_encontrado">No encontramos un hogar con ese código.</string>
+    <string name="error_expulsado_del_hogar">No puedes volver a unirte a ese hogar.</string>
     <string name="hogar_codigo_compartir">Compartir</string>
     <string name="hogar_codigo_copiar">Copiar</string>
     <string name="hogar_codigo_continuar">Continuar</string>

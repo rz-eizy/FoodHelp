@@ -33,6 +33,7 @@ import com.foodhelp.app.feature.cuenta.presentation.CuentaRoute
 import com.foodhelp.app.feature.hogar.presentation.BienvenidaHogarScreen
 import com.foodhelp.app.feature.hogar.presentation.CodigoCreadoRoute
 import com.foodhelp.app.feature.hogar.presentation.CrearHogarRoute
+import com.foodhelp.app.feature.hogar.presentation.UnirseHogarRoute
 import kotlinx.coroutines.launch
 
 @Composable
@@ -168,7 +169,11 @@ fun FoodHelpApp(
                 )
             }
             composable<Ruta.UnirseHogar> {
-                PantallaProvisional(titulo = stringResource(R.string.pantalla_unirse_hogar))
+                UnirseHogarRoute(
+                    onIrAInventario = { navController.navegarLimpiandoPila(Ruta.Inventario) },
+                    onIrALogin = { navController.navegarLimpiandoPila(Ruta.Login) },
+                    onSnackbar = mostrarSnackbar
+                )
             }
             composable<Ruta.CodigoCreado> { backStackEntry ->
                 val ruta = backStackEntry.toRoute<Ruta.CodigoCreado>()

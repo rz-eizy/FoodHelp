@@ -84,6 +84,24 @@ class MapeoErroresTest {
     }
 
     @Test
+    fun `expulsado del hogar se asocia al campo codigo`() {
+        val mapeado = mapearError(error(CodigoError.EXPULSADO_DEL_HOGAR, statusCode = 403))
+
+        assertEquals(R.string.error_expulsado_del_hogar, mapeado.mensaje)
+        assertEquals(AccionError.CAMPOS, mapeado.accion)
+        assertEquals("codigoHogar", mapeado.campo)
+    }
+
+    @Test
+    fun `hogar no encontrado se asocia al campo codigo`() {
+        val mapeado = mapearError(error(CodigoError.HOGAR_NO_ENCONTRADO, statusCode = 404))
+
+        assertEquals(R.string.error_hogar_no_encontrado, mapeado.mensaje)
+        assertEquals(AccionError.CAMPOS, mapeado.accion)
+        assertEquals("codigoHogar", mapeado.campo)
+    }
+
+    @Test
     fun `demasiados intentos bloquea el envio`() {
         val mapeado = mapearError(error(CodigoError.DEMASIADOS_INTENTOS, statusCode = 429))
 

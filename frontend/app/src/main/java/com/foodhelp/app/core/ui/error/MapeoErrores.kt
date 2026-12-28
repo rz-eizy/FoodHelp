@@ -65,6 +65,18 @@ fun mapearError(error: ApiError): ErrorMapeado = when (error.codigo) {
         accion = AccionError.RECARGAR_PERFIL_E_IR_A_INVENTARIO
     )
 
+    CodigoError.EXPULSADO_DEL_HOGAR -> ErrorMapeado(
+        mensaje = R.string.error_expulsado_del_hogar,
+        accion = AccionError.CAMPOS,
+        campo = "codigoHogar"
+    )
+
+    CodigoError.HOGAR_NO_ENCONTRADO -> ErrorMapeado(
+        mensaje = R.string.error_hogar_no_encontrado,
+        accion = AccionError.CAMPOS,
+        campo = "codigoHogar"
+    )
+
     CodigoError.ACCESO_DENEGADO, CodigoError.HOGAR_AJENO -> ErrorMapeado(
         mensaje = R.string.error_sin_acceso,
         accion = AccionError.SNACKBAR
