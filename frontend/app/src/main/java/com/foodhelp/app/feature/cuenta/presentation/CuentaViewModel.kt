@@ -90,7 +90,6 @@ class CuentaViewModel @Inject constructor(
         viewModelScope.launch {
             when (val resultado = cuentaRepositorio.cerrarSesion()) {
                 is ApiResult.Exito -> finalizarSesion()
-
                 is ApiResult.Error -> manejarErrorCerrarSesion(resultado.error)
             }
         }
