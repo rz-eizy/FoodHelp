@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
 
@@ -51,12 +52,18 @@ class AccesoEntreHogaresTest {
     @Autowired
     private lateinit var jwtService: JwtService
 
+    @Autowired
+    private lateinit var clock: Clock
+
+    private lateinit var hoy: LocalDate
+
     private lateinit var hogarPropio: Hogar
     private lateinit var hogarAjeno: Hogar
     private lateinit var bearerAna: String
 
     @BeforeEach
     fun preparar() {
+        hoy = LocalDate.now(clock)
         hogarPropio = hogarRepository.save(Hogar(nombre = "Propio", codigoHogar = "PROPIO0001"))
         hogarAjeno = hogarRepository.save(Hogar(nombre = "Ajeno", codigoHogar = "AJENO00001"))
         val ana =
@@ -80,7 +87,7 @@ class AccesoEntreHogaresTest {
     ) = articuloRepository.save(
         ArticuloDespensa(
             nombre = "Arroz",
-            fechaVencimiento = LocalDate.now().plusDays(30),
+            fechaVencimiento = hoy.plusDays(30),
             cantidad = cantidad,
             hogar = hogar,
         ),
@@ -94,7 +101,7 @@ class AccesoEntreHogaresTest {
                 diasRestantes = 2,
                 hogarId = hogarPropio.id!!,
                 leida = false,
-                fechaCreacion = LocalDate.now(),
+                fechaCreacion = hoy,
             ),
         )
 
@@ -148,7 +155,7 @@ class AccesoEntreHogaresTest {
                     diasRestantes = 3,
                     hogarId = hogarAjeno.id!!,
                     leida = false,
-                    fechaCreacion = LocalDate.now(),
+                    fechaCreacion = hoy,
                 ),
             )
 
@@ -350,7 +357,7 @@ class AccesoEntreHogaresTest {
                     diasRestantes = 2,
                     hogarId = hogarPropio.id!!,
                     leida = false,
-                    fechaCreacion = LocalDate.now(),
+                    fechaCreacion = hoy,
                 ),
             )
         assertTrue(alertaRepository.existsById(alerta.id!!))
@@ -359,7 +366,7 @@ class AccesoEntreHogaresTest {
             .perform(
                 patch("/api/inventario/${propio.id}")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("""{"fechaVencimiento": "${LocalDate.now().plusDays(30)}"}""")
+                    .content("""{"fechaVencimiento": "${hoy.plusDays(30)}"}""")
                     .header("Authorization", bearerAna),
             ).andExpect(status().isOk)
 
@@ -378,7 +385,7 @@ class AccesoEntreHogaresTest {
                         """
                         {
                             "nombre": "Leche",
-                            "fechaVencimiento": "${LocalDate.now().minusDays(1)}",
+                            "fechaVencimiento": "${hoy.minusDays(1)}",
                             "cantidad": 2,
                             "categoria": "LACTEOS"
                         }
@@ -400,14 +407,14 @@ class AccesoEntreHogaresTest {
                         """
                         {
                             "nombre": "Leche",
-                            "fechaVencimiento": "${LocalDate.now()}",
+                            "fechaVencimiento": "$hoy",
                             "cantidad": 2,
                             "categoria": "LACTEOS"
                         }
                         """.trimIndent(),
                     ).header("Authorization", bearerAna),
             ).andExpect(status().isCreated)
-            .andExpect(jsonPath("$.fechaVencimiento").value(LocalDate.now().toString()))
+            .andExpect(jsonPath("$.fechaVencimiento").value(hoy.toString()))
     }
 
     @Test
@@ -419,7 +426,7 @@ class AccesoEntreHogaresTest {
             .perform(
                 patch("/api/inventario/${propio.id}")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("""{"fechaVencimiento": "${LocalDate.now().minusDays(1)}"}""")
+                    .content("""{"fechaVencimiento": "${hoy.minusDays(1)}"}""")
                     .header("Authorization", bearerAna),
             ).andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.error").value("La fecha de vencimiento no puede ser anterior a hoy"))
@@ -503,7 +510,7 @@ class AccesoEntreHogaresTest {
                         """
                         {
                             "nombre": "Leche",
-                            "fechaVencimiento": "${LocalDate.now().plusDays(3)}",
+                            "fechaVencimiento": "${hoy.plusDays(3)}",
                             "cantidad": 2,
                             "categoria": "LACTEOS"
                         }
@@ -526,7 +533,7 @@ class AccesoEntreHogaresTest {
             .perform(
                 patch("/api/inventario/${propio.id}")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("""{"fechaVencimiento": "${LocalDate.now().plusDays(3)}"}""")
+                    .content("""{"fechaVencimiento": "${hoy.plusDays(3)}"}""")
                     .header("Authorization", bearerAna),
             ).andExpect(status().isOk)
 
@@ -538,7 +545,7 @@ class AccesoEntreHogaresTest {
             .perform(
                 patch("/api/inventario/${propio.id}")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("""{"fechaVencimiento": "${LocalDate.now().plusDays(30)}"}""")
+                    .content("""{"fechaVencimiento": "${hoy.plusDays(30)}"}""")
                     .header("Authorization", bearerAna),
             ).andExpect(status().isOk)
 
@@ -555,7 +562,7 @@ class AccesoEntreHogaresTest {
                 diasRestantes = -2,
                 hogarId = hogarPropio.id!!,
                 leida = false,
-                fechaCreacion = LocalDate.now(),
+                fechaCreacion = hoy,
             ),
         )
 
@@ -578,7 +585,7 @@ class AccesoEntreHogaresTest {
                 diasRestantes = 4,
                 hogarId = hogarPropio.id!!,
                 leida = true,
-                fechaCreacion = LocalDate.now(),
+                fechaCreacion = hoy,
             ),
         )
 
@@ -601,7 +608,7 @@ class AccesoEntreHogaresTest {
                 diasRestantes = 4,
                 hogarId = hogarPropio.id!!,
                 leida = true,
-                fechaCreacion = LocalDate.now(),
+                fechaCreacion = hoy,
             ),
         )
 
@@ -624,7 +631,7 @@ class AccesoEntreHogaresTest {
                 diasRestantes = 5,
                 hogarId = hogarPropio.id!!,
                 leida = true,
-                fechaCreacion = LocalDate.now(),
+                fechaCreacion = hoy,
             ),
         )
         val ajena = articulo(hogarAjeno, 6)
@@ -635,7 +642,7 @@ class AccesoEntreHogaresTest {
                 diasRestantes = 6,
                 hogarId = hogarAjeno.id!!,
                 leida = false,
-                fechaCreacion = LocalDate.now(),
+                fechaCreacion = hoy,
             ),
         )
 
@@ -676,7 +683,7 @@ class AccesoEntreHogaresTest {
                 diasRestantes = 5,
                 hogarId = hogarPropio.id!!,
                 leida = true,
-                fechaCreacion = LocalDate.now(),
+                fechaCreacion = hoy,
             ),
         )
         val ajena = articulo(hogarAjeno, 6)
@@ -688,7 +695,7 @@ class AccesoEntreHogaresTest {
                     diasRestantes = 6,
                     hogarId = hogarAjeno.id!!,
                     leida = false,
-                    fechaCreacion = LocalDate.now(),
+                    fechaCreacion = hoy,
                 ),
             )
 
