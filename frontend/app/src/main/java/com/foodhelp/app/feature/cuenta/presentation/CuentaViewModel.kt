@@ -9,6 +9,7 @@ import com.foodhelp.app.core.network.ApiResult
 import com.foodhelp.app.core.network.CodigoError
 import com.foodhelp.app.core.session.SessionManager
 import com.foodhelp.app.core.ui.error.AccionError
+import com.foodhelp.app.core.ui.error.ErrorMapeado
 import com.foodhelp.app.core.ui.error.MensajeError
 import com.foodhelp.app.core.ui.error.mapearError
 import com.foodhelp.app.feature.cuenta.data.CuentaRepositorio
@@ -16,6 +17,7 @@ import com.foodhelp.app.feature.cuenta.data.PerfilRepositorio
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +33,13 @@ data class CuentaUiState(
     val dialogoCerrarSesion: Boolean = false,
     val cerrando: Boolean = false,
     val errorCerrarSesion: MensajeError? = null,
-    val salirSoloDisponible: Boolean = false
+    val salirSoloDisponible: Boolean = false,
+    val dialogoEliminarCuenta: Boolean = false,
+    val contrasenaEliminar: String = "",
+    val errorContrasena: MensajeError? = null,
+    val errorEliminar: MensajeError? = null,
+    val eliminando: Boolean = false,
+    val bloqueado: Boolean = false
 )
 
 sealed interface CuentaEvento {
@@ -98,6 +106,73 @@ class CuentaViewModel @Inject constructor(
             dialogoCerrarSesion = false,
             errorCerrarSesion = null,
             salirSoloDisponible = false
+        )
+    }
+
+    fun onEliminarCuentaClick() {
+        if (_estado.value.eliminando) return
+        _estado.value = _estado.value.copy(
+            dialogoEliminarCuenta = true,
+            contrasenaEliminar = "",
+            errorContrasena = null,
+            errorEliminar = null
+        )
+    }
+
+    fun onContrasenaEliminarChange(contrasena: String) {
+        _estado.value = _estado.value.copy(
+            contrasenaEliminar = contrasena,
+            errorContrasena = null
+        )
+    }
+
+    fun confirmarEliminarCuenta() {
+        val actual = _estado.value
+        if (actual.eliminando || actual.bloqueado) return
+        val errorLocal = when {
+            actual.contrasenaEliminar.isBlank() ->
+                R.string.auth_error_contrasena_obligatoria
+
+            actual.contrasenaEliminar.length > CONTRASENA_MAX ->
+                R.string.auth_error_contrasena_max
+
+            else -> null
+        }
+        if (errorLocal != null) {
+            _estado.value = actual.copy(errorContrasena = MensajeError.Recurso(errorLocal))
+            return
+        }
+        _estado.value = actual.copy(
+            eliminando = true,
+            errorContrasena = null,
+            errorEliminar = null
+        )
+        viewModelScope.launch {
+            when (val resultado = cuentaRepositorio.eliminarCuenta(actual.contrasenaEliminar)) {
+                is ApiResult.Exito -> {
+                    _estado.value = _estado.value.copy(
+                        eliminando = false,
+                        dialogoEliminarCuenta = false,
+                        contrasenaEliminar = ""
+                    )
+                    finalizarSesion()
+                }
+
+                is ApiResult.Error -> {
+                    _estado.value = _estado.value.copy(eliminando = false)
+                    manejarErrorEliminar(resultado.error)
+                }
+            }
+        }
+    }
+
+    fun cancelarEliminarCuenta() {
+        if (_estado.value.eliminando) return
+        _estado.value = _estado.value.copy(
+            dialogoEliminarCuenta = false,
+            contrasenaEliminar = "",
+            errorContrasena = null,
+            errorEliminar = null
         )
     }
 
@@ -168,6 +243,73 @@ class CuentaViewModel @Inject constructor(
         }
     }
 
+    private fun manejarErrorEliminar(error: ApiError) {
+        val mapeado = mapearError(error)
+        when (mapeado.accion) {
+            AccionError.CAMPOS -> aplicarCamposEliminar(error, mapeado)
+
+            AccionError.BLOQUEAR_ENVIO -> {
+                _estado.value = _estado.value.copy(
+                    errorEliminar = mapeado.mensaje?.let(MensajeError::Recurso),
+                    bloqueado = true
+                )
+                bloquearTemporalmente()
+            }
+
+            AccionError.SNACKBAR -> enviarSnackbar(mapeado.mensaje ?: R.string.error_generico)
+
+            AccionError.IR_A_LOGIN -> {
+                sessionManager.cerrar()
+                _estado.value = _estado.value.copy(dialogoEliminarCuenta = false)
+                viewModelScope.launch { _eventos.send(CuentaEvento.IrALogin) }
+            }
+
+            else -> {
+                _estado.value = _estado.value.copy(
+                    errorEliminar = mapeado.mensaje?.let(MensajeError::Recurso)
+                        ?: MensajeError.Recurso(R.string.error_generico)
+                )
+            }
+        }
+    }
+
+    private fun aplicarCamposEliminar(error: ApiError, mapeado: ErrorMapeado) {
+        if (mapeado.campo != null) {
+            if (mapeado.campo == "contrasena") {
+                _estado.value = _estado.value.copy(
+                    errorContrasena = mapeado.mensaje?.let(MensajeError::Recurso)
+                )
+            } else {
+                enviarSnackbar(R.string.error_generico)
+            }
+            return
+        }
+        var errorContrasena: MensajeError? = null
+        var desconocido = false
+        error.campos.forEach { (campo, texto) ->
+            if (campo == "contrasena") {
+                errorContrasena = MensajeError.Texto(texto)
+            } else {
+                desconocido = true
+            }
+        }
+        _estado.value = _estado.value.copy(errorContrasena = errorContrasena)
+        if (desconocido || error.campos.isEmpty()) {
+            enviarSnackbar(R.string.error_generico)
+        }
+    }
+
+    private fun bloquearTemporalmente() {
+        viewModelScope.launch {
+            delay(BLOQUEO_MS)
+            _estado.value = _estado.value.copy(bloqueado = false)
+        }
+    }
+
+    private fun enviarSnackbar(@StringRes mensaje: Int) {
+        viewModelScope.launch { _eventos.send(CuentaEvento.MostrarSnackbar(mensaje)) }
+    }
+
     private fun finalizarSesion() {
         sessionManager.cerrar()
         _estado.value = _estado.value.copy(
@@ -177,5 +319,10 @@ class CuentaViewModel @Inject constructor(
             salirSoloDisponible = false
         )
         viewModelScope.launch { _eventos.send(CuentaEvento.IrALogin) }
+    }
+
+    companion object {
+        const val BLOQUEO_MS = 30_000L
+        private const val CONTRASENA_MAX = 72
     }
 }

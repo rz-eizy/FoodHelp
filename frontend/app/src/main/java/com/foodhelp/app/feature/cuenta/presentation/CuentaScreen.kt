@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,6 +22,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -55,7 +59,11 @@ fun CuentaRoute(
         onCerrarSesionClick = viewModel::onCerrarSesionClick,
         onConfirmarCerrarSesion = viewModel::confirmarCerrarSesion,
         onSalirSoloEsteDispositivo = viewModel::salirSoloEsteDispositivo,
-        onCancelarCerrarSesion = viewModel::cancelarCerrarSesion
+        onCancelarCerrarSesion = viewModel::cancelarCerrarSesion,
+        onEliminarCuentaClick = viewModel::onEliminarCuentaClick,
+        onContrasenaEliminarChange = viewModel::onContrasenaEliminarChange,
+        onConfirmarEliminarCuenta = viewModel::confirmarEliminarCuenta,
+        onCancelarEliminarCuenta = viewModel::cancelarEliminarCuenta
     )
 }
 
@@ -67,6 +75,10 @@ fun CuentaScreen(
     onConfirmarCerrarSesion: () -> Unit,
     onSalirSoloEsteDispositivo: () -> Unit,
     onCancelarCerrarSesion: () -> Unit,
+    onEliminarCuentaClick: () -> Unit,
+    onContrasenaEliminarChange: (String) -> Unit,
+    onConfirmarEliminarCuenta: () -> Unit,
+    onCancelarEliminarCuenta: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -122,6 +134,16 @@ fun CuentaScreen(
                         onClick = onCerrarSesionClick,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    TextButton(
+                        onClick = onEliminarCuentaClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !estado.eliminando
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cuenta_eliminar_cuenta),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         }
@@ -133,6 +155,15 @@ fun CuentaScreen(
             onConfirmar = onConfirmarCerrarSesion,
             onSalirSoloEsteDispositivo = onSalirSoloEsteDispositivo,
             onCancelar = onCancelarCerrarSesion
+        )
+    }
+
+    if (estado.dialogoEliminarCuenta) {
+        DialogoEliminarCuenta(
+            estado = estado,
+            onContrasenaChange = onContrasenaEliminarChange,
+            onConfirmar = onConfirmarEliminarCuenta,
+            onCancelar = onCancelarEliminarCuenta
         )
     }
 }
@@ -209,6 +240,67 @@ private fun DialogoCerrarSesion(
 }
 
 @Composable
+private fun DialogoEliminarCuenta(
+    estado: CuentaUiState,
+    onContrasenaChange: (String) -> Unit,
+    onConfirmar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { if (!estado.eliminando) onCancelar() },
+        title = { Text(text = stringResource(R.string.cuenta_eliminar_cuenta)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(text = stringResource(R.string.cuenta_eliminar_aviso))
+                val errorContrasena = estado.errorContrasena
+                val errorEliminar = estado.errorEliminar
+                OutlinedTextField(
+                    value = estado.contrasenaEliminar,
+                    onValueChange = onContrasenaChange,
+                    label = { Text(text = stringResource(R.string.login_contrasena)) },
+                    isError = errorContrasena != null,
+                    supportingText = if (errorContrasena != null) {
+                        { Text(text = errorContrasena.aTexto()) }
+                    } else {
+                        null
+                    },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !estado.eliminando
+                )
+                if (errorEliminar != null) {
+                    Text(
+                        text = errorEliminar.aTexto(),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirmar,
+                enabled = !estado.eliminando && !estado.bloqueado
+            ) {
+                Text(text = stringResource(R.string.cuenta_eliminar_cuenta))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onCancelar,
+                enabled = !estado.eliminando
+            ) {
+                Text(text = stringResource(R.string.cuenta_cancelar))
+            }
+        }
+    )
+}
+
+@Composable
 private fun PreviewCuenta(darkTheme: Boolean, estado: CuentaUiState) {
     FoodHelpTheme(darkTheme = darkTheme) {
         CuentaScreen(
@@ -217,7 +309,11 @@ private fun PreviewCuenta(darkTheme: Boolean, estado: CuentaUiState) {
             onCerrarSesionClick = {},
             onConfirmarCerrarSesion = {},
             onSalirSoloEsteDispositivo = {},
-            onCancelarCerrarSesion = {}
+            onCancelarCerrarSesion = {},
+            onEliminarCuentaClick = {},
+            onContrasenaEliminarChange = {},
+            onConfirmarEliminarCuenta = {},
+            onCancelarEliminarCuenta = {}
         )
     }
 }
@@ -263,5 +359,29 @@ private fun CuentaErrorClaroPreview() = PreviewCuenta(
     estado = CuentaUiState(
         cargandoPerfil = false,
         errorPerfil = MensajeError.Recurso(R.string.error_sin_conexion)
+    )
+)
+
+@Preview(name = "Claro eliminar", showBackground = true)
+@Composable
+private fun CuentaEliminarClaroPreview() = PreviewCuenta(
+    darkTheme = false,
+    estado = CuentaUiState(
+        cargandoPerfil = false,
+        nombre = "Ana Gómez",
+        correo = "ana@ejemplo.com",
+        dialogoEliminarCuenta = true
+    )
+)
+
+@Preview(name = "Oscuro eliminar", showBackground = true)
+@Composable
+private fun CuentaEliminarOscuroPreview() = PreviewCuenta(
+    darkTheme = true,
+    estado = CuentaUiState(
+        cargandoPerfil = false,
+        nombre = "Ana Gómez",
+        correo = "ana@ejemplo.com",
+        dialogoEliminarCuenta = true
     )
 )

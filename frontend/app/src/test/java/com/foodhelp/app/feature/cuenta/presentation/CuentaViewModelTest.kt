@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -146,6 +147,87 @@ class CuentaViewModelTest {
         assertEquals(CuentaEvento.IrALogin, viewModel.eventos.first())
     }
 
+    @Test
+    fun `eliminar cuenta exitoso cierra sesion y va a login`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val sesion = crearSesion()
+        val cuentas = CuentaRepositorioFalso()
+        val viewModel = crearViewModel(sesion = sesion, cuentas = cuentas)
+        runCurrent()
+
+        viewModel.onEliminarCuentaClick()
+        assertTrue(viewModel.estado.value.dialogoEliminarCuenta)
+        viewModel.onContrasenaEliminarChange("Password123")
+        viewModel.confirmarEliminarCuenta()
+        runCurrent()
+
+        assertEquals(1, cuentas.llamadasEliminar)
+        assertEquals("Password123", cuentas.ultimaContrasena)
+        assertEquals(SessionManager.Estado.SinSesion, sesion.estado.value)
+        assertFalse(viewModel.estado.value.dialogoEliminarCuenta)
+        assertFalse(viewModel.estado.value.eliminando)
+        assertEquals(CuentaEvento.IrALogin, viewModel.eventos.first())
+    }
+
+    @Test
+    fun `contrasena incorrecta muestra error en el campo sin cerrar sesion`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val sesion = crearSesion()
+        val cuentas = CuentaRepositorioFalso(
+            resultadoEliminar = mutableListOf(
+                error(CodigoError.CONTRASENA_INCORRECTA, statusCode = 403)
+            )
+        )
+        val viewModel = crearViewModel(sesion = sesion, cuentas = cuentas)
+        runCurrent()
+
+        viewModel.onEliminarCuentaClick()
+        viewModel.onContrasenaEliminarChange("incorrecta")
+        viewModel.confirmarEliminarCuenta()
+        runCurrent()
+
+        assertEquals(
+            MensajeError.Recurso(R.string.error_contrasena_incorrecta),
+            viewModel.estado.value.errorContrasena
+        )
+        assertEquals(null, viewModel.estado.value.errorEliminar)
+        assertTrue(viewModel.estado.value.dialogoEliminarCuenta)
+        assertFalse(viewModel.estado.value.eliminando)
+        assertEquals(SessionManager.Estado.ConSesion, sesion.estado.value)
+    }
+
+    @Test
+    fun `demasiados intentos al eliminar bloquea treinta segundos`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val sesion = crearSesion()
+        val cuentas = CuentaRepositorioFalso(
+            resultadoEliminar = mutableListOf(
+                error(CodigoError.DEMASIADOS_INTENTOS, statusCode = 429)
+            )
+        )
+        val viewModel = crearViewModel(sesion = sesion, cuentas = cuentas)
+        runCurrent()
+
+        viewModel.onEliminarCuentaClick()
+        viewModel.onContrasenaEliminarChange("Password123")
+        viewModel.confirmarEliminarCuenta()
+        runCurrent()
+
+        assertTrue(viewModel.estado.value.bloqueado)
+        assertEquals(
+            MensajeError.Recurso(R.string.error_demasiados_intentos),
+            viewModel.estado.value.errorEliminar
+        )
+        viewModel.confirmarEliminarCuenta()
+        runCurrent()
+        assertEquals(1, cuentas.llamadasEliminar)
+        assertEquals(SessionManager.Estado.ConSesion, sesion.estado.value)
+
+        advanceTimeBy(CuentaViewModel.BLOQUEO_MS)
+        runCurrent()
+        assertFalse(viewModel.estado.value.bloqueado)
+    }
+
     private suspend fun crearSesion(): SessionManager {
         val scope = CoroutineScope(UnconfinedTestDispatcher())
         val store = object : TokenStore {
@@ -184,8 +266,8 @@ class CuentaViewModelTest {
         ApiError(statusCode = 0, codigo = codigo, mensaje = "error")
     )
 
-    private fun error(codigo: CodigoError) = ApiResult.Error(
-        ApiError(statusCode = 0, codigo = codigo, mensaje = "error")
+    private fun error(codigo: CodigoError, statusCode: Int = 0) = ApiResult.Error(
+        ApiError(statusCode = statusCode, codigo = codigo, mensaje = "error")
     )
 
     private class PerfilRepositorioFalso(
@@ -212,9 +294,16 @@ class CuentaViewModelTest {
     private class CuentaRepositorioFalso(
         private val resultadoCerrar: MutableList<ApiResult<Unit>> = mutableListOf(
             ApiResult.Exito(Unit)
+        ),
+        private val resultadoEliminar: MutableList<ApiResult<Unit>> = mutableListOf(
+            ApiResult.Exito(Unit)
         )
     ) : CuentaRepositorio {
         var llamadasCerrarSesion = 0
+            private set
+        var llamadasEliminar = 0
+            private set
+        var ultimaContrasena: String? = null
             private set
 
         override suspend fun cerrarSesion(): ApiResult<Unit> {
@@ -226,7 +315,14 @@ class CuentaViewModelTest {
             }
         }
 
-        override suspend fun eliminarCuenta(contrasena: String): ApiResult<Unit> =
-            throw IllegalStateException("No usado en esta prueba")
+        override suspend fun eliminarCuenta(contrasena: String): ApiResult<Unit> {
+            llamadasEliminar++
+            ultimaContrasena = contrasena
+            return if (resultadoEliminar.size > 1) {
+                resultadoEliminar.removeAt(0)
+            } else {
+                resultadoEliminar.first()
+            }
+        }
     }
 }

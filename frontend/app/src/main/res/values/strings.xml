@@ -67,6 +67,8 @@
     <string name="cuenta_cerrar_sesion">Cerrar sesión</string>
     <string name="cuenta_cerrar_sesion_aviso">Se cerrará tu sesión en todos tus dispositivos.</string>
     <string name="cuenta_salir_solo_dispositivo">Salir solo de este dispositivo</string>
+    <string name="cuenta_eliminar_cuenta">Eliminar cuenta</string>
+    <string name="cuenta_eliminar_aviso">Tus datos quedarán anonimizados. Esto no se puede deshacer.</string>
     <string name="cuenta_cancelar">Cancelar</string>
 
     <string name="reintentar">Reintentar</string>
