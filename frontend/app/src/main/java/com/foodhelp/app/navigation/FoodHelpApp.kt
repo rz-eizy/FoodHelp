@@ -28,6 +28,7 @@ import com.foodhelp.app.core.ui.component.FoodTopBar
 import com.foodhelp.app.feature.apertura.presentation.AperturaRoute
 import com.foodhelp.app.feature.auth.presentation.LoginRoute
 import com.foodhelp.app.feature.auth.presentation.RegistroRoute
+import com.foodhelp.app.feature.cuenta.presentation.CuentaRoute
 import kotlinx.coroutines.launch
 
 @Composable
@@ -171,7 +172,10 @@ fun FoodHelpApp(
                 PantallaProvisional(titulo = stringResource(R.string.pantalla_detalle_receta))
             }
             composable<Ruta.Cuenta> {
-                PantallaProvisional(titulo = stringResource(R.string.pantalla_cuenta))
+                CuentaRoute(
+                    onIrALogin = { navController.navegarLimpiandoPila(Ruta.Login) },
+                    onSnackbar = mostrarSnackbar
+                )
             }
         }
     }

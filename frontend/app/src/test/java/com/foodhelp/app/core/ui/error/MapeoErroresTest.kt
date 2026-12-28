@@ -60,6 +60,15 @@ class MapeoErroresTest {
     }
 
     @Test
+    fun `contrasena incorrecta se asocia al campo contrasena`() {
+        val mapeado = mapearError(error(CodigoError.CONTRASENA_INCORRECTA, statusCode = 403))
+
+        assertEquals(R.string.error_contrasena_incorrecta, mapeado.mensaje)
+        assertEquals(AccionError.CAMPOS, mapeado.accion)
+        assertEquals("contrasena", mapeado.campo)
+    }
+
+    @Test
     fun `validacion se resuelve por campos`() {
         val mapeado = mapearError(error(CodigoError.VALIDACION, statusCode = 400))
 

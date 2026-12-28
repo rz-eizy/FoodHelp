@@ -40,6 +40,7 @@
 
     <string name="error_credenciales_invalidas">El correo o la contraseña no coinciden.</string>
     <string name="error_correo_ya_registrado">Ese correo ya tiene una cuenta.</string>
+    <string name="error_contrasena_incorrecta">La contraseña no es correcta.</string>
     <string name="error_demasiados_intentos">Fueron demasiados intentos. Espera un momento y prueba de nuevo.</string>
 
     <string name="login_correo">Correo electrónico</string>
@@ -60,6 +61,15 @@
     <string name="auth_error_contrasena_obligatoria">La contraseña es obligatoria</string>
     <string name="auth_error_contrasena_rango">La contraseña debe tener entre 8 y 72 caracteres</string>
     <string name="auth_error_contrasena_max">La contraseña no puede superar 72 caracteres</string>
+
+    <string name="cuenta_nombre">Nombre</string>
+    <string name="cuenta_correo">Correo electrónico</string>
+    <string name="cuenta_cerrar_sesion">Cerrar sesión</string>
+    <string name="cuenta_cerrar_sesion_aviso">Se cerrará tu sesión en todos tus dispositivos.</string>
+    <string name="cuenta_salir_solo_dispositivo">Salir solo de este dispositivo</string>
+    <string name="cuenta_eliminar_cuenta">Eliminar cuenta</string>
+    <string name="cuenta_eliminar_aviso">Tus datos quedarán anonimizados. Esto no se puede deshacer.</string>
+    <string name="cuenta_cancelar">Cancelar</string>
 
     <string name="reintentar">Reintentar</string>
     <string name="cargando">Cargando</string>
