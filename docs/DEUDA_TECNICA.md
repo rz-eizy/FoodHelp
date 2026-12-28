@@ -11,6 +11,7 @@
 - Diseño previsto: tabla `dispositivos_fcm` (usuario, token único, plataforma, fechas), `PUT /api/usuarios/me/dispositivos` (idempotente, máx. 10 por usuario) y `POST /api/usuarios/me/dispositivos/baja`; interfaz `NotificadorPush` con implementación real (`firebase-admin`) y otra vacía si `app.fcm.enabled=false`; una notificación diaria resumen por hogar ("N por vencer, M vencidos") mientras existan artículos con alerta; los tokens inválidos se purgan; un fallo de FCM nunca aborta el monitoreo; logout y eliminación de cuenta borran los dispositivos. Credenciales de Firebase fuera del repo y de la imagen. Con más de una instancia hace falta ShedLock para no duplicar envíos.
 
 ## Inventario y recetas
+- `ArticuloDTO` no incluye `diasRestantes` ni `vencido` (solo la alerta los trae). El cliente deriva la urgencia del inventario a partir de `fechaVencimiento` con un `Clock` en `America/Santiago`, solo para mostrar (ver `docs/ADR/0004-arquitectura-cliente-android.md` y `docs/DISENO_ANDROID.md`). Lo ideal es que el servidor los entregue en el artículo para que cliente y alertas compartan la misma fuente.
 - Diccionario español→inglés en el servidor para artículos sin `nombreIngles` (Spoonacular solo entiende inglés).
 - RF-04 filtros de inventario (categoría y búsqueda), RF-07 autocompletado de nombres.
 - Renombrar un artículo no actualiza `nombreProducto` de su alerta: `InventarioService.actualizarArticulo` solo sincroniza la alerta cuando cambia `fechaVencimiento`, y `MonitorCaducidadService` tampoco corrige el nombre de las alertas existentes.
