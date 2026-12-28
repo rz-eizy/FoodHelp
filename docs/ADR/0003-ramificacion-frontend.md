@@ -1,7 +1,7 @@
 # ADR 0003: Nomenclatura de Ramas y Commits del Frontend Android
 
 **Fecha:** 2026-12-24
-**Estado:** Propuesto
+**Estado:** Aceptado
 **Extiende:** ADR 0002 (no lo reemplaza)
 
 ## Contexto
