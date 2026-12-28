@@ -9,15 +9,43 @@ enum class AccionError {
     REINTENTAR,
     IR_A_LOGIN,
     IR_A_BIENVENIDA_HOGAR,
-    SNACKBAR
+    SNACKBAR,
+    ERROR_FORMULARIO,
+    CAMPOS,
+    BLOQUEAR_ENVIO
 }
 
-data class ErrorMapeado(@StringRes val mensaje: Int?, val accion: AccionError)
+data class ErrorMapeado(
+    @StringRes val mensaje: Int?,
+    val accion: AccionError,
+    val campo: String? = null
+)
 
 fun mapearError(error: ApiError): ErrorMapeado = when (error.codigo) {
     CodigoError.NO_AUTENTICADO -> ErrorMapeado(
         mensaje = R.string.sesion_expirada,
         accion = AccionError.IR_A_LOGIN
+    )
+
+    CodigoError.CREDENCIALES_INVALIDAS -> ErrorMapeado(
+        mensaje = R.string.error_credenciales_invalidas,
+        accion = AccionError.ERROR_FORMULARIO
+    )
+
+    CodigoError.CORREO_YA_REGISTRADO -> ErrorMapeado(
+        mensaje = R.string.error_correo_ya_registrado,
+        accion = AccionError.CAMPOS,
+        campo = "correo"
+    )
+
+    CodigoError.VALIDACION -> ErrorMapeado(
+        mensaje = R.string.error_generico,
+        accion = AccionError.CAMPOS
+    )
+
+    CodigoError.DEMASIADOS_INTENTOS -> ErrorMapeado(
+        mensaje = R.string.error_demasiados_intentos,
+        accion = AccionError.BLOQUEAR_ENVIO
     )
 
     CodigoError.SIN_HOGAR -> ErrorMapeado(

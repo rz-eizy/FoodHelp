@@ -42,6 +42,38 @@ class MapeoErroresTest {
         assertEquals(AccionError.REINTENTAR, mapeado.accion)
     }
 
-    private fun error(codigo: CodigoError): ApiError =
-        ApiError(statusCode = 400, codigo = codigo, mensaje = "error")
+    @Test
+    fun `credenciales invalidas se muestran en el formulario`() {
+        val mapeado = mapearError(error(CodigoError.CREDENCIALES_INVALIDAS, statusCode = 401))
+
+        assertEquals(R.string.error_credenciales_invalidas, mapeado.mensaje)
+        assertEquals(AccionError.ERROR_FORMULARIO, mapeado.accion)
+    }
+
+    @Test
+    fun `correo registrado se asocia al campo correo`() {
+        val mapeado = mapearError(error(CodigoError.CORREO_YA_REGISTRADO, statusCode = 409))
+
+        assertEquals(R.string.error_correo_ya_registrado, mapeado.mensaje)
+        assertEquals(AccionError.CAMPOS, mapeado.accion)
+        assertEquals("correo", mapeado.campo)
+    }
+
+    @Test
+    fun `validacion se resuelve por campos`() {
+        val mapeado = mapearError(error(CodigoError.VALIDACION, statusCode = 400))
+
+        assertEquals(AccionError.CAMPOS, mapeado.accion)
+    }
+
+    @Test
+    fun `demasiados intentos bloquea el envio`() {
+        val mapeado = mapearError(error(CodigoError.DEMASIADOS_INTENTOS, statusCode = 429))
+
+        assertEquals(R.string.error_demasiados_intentos, mapeado.mensaje)
+        assertEquals(AccionError.BLOQUEAR_ENVIO, mapeado.accion)
+    }
+
+    private fun error(codigo: CodigoError, statusCode: Int = 400): ApiError =
+        ApiError(statusCode = statusCode, codigo = codigo, mensaje = "error")
 }

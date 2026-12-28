@@ -38,6 +38,29 @@
     <string name="error_sin_acceso">No tienes acceso a esto.</string>
     <string name="error_conflicto">Hubo un conflicto. Inténtalo otra vez.</string>
 
+    <string name="error_credenciales_invalidas">El correo o la contraseña no coinciden.</string>
+    <string name="error_correo_ya_registrado">Ese correo ya tiene una cuenta.</string>
+    <string name="error_demasiados_intentos">Fueron demasiados intentos. Espera un momento y prueba de nuevo.</string>
+
+    <string name="login_correo">Correo electrónico</string>
+    <string name="login_contrasena">Contraseña</string>
+    <string name="login_entrar">Entrar</string>
+    <string name="login_crear_cuenta">Crear cuenta</string>
+
+    <string name="registro_nombre">Nombre</string>
+    <string name="registro_correo">Correo electrónico</string>
+    <string name="registro_contrasena">Contraseña</string>
+    <string name="registro_crear_cuenta">Crear cuenta</string>
+
+    <string name="auth_error_nombre_obligatorio">El nombre es obligatorio</string>
+    <string name="auth_error_nombre_max">El nombre no puede superar 100 caracteres</string>
+    <string name="auth_error_correo_obligatorio">El correo es obligatorio</string>
+    <string name="auth_error_correo_invalido">El correo no es válido</string>
+    <string name="auth_error_correo_max">El correo no puede superar 254 caracteres</string>
+    <string name="auth_error_contrasena_obligatoria">La contraseña es obligatoria</string>
+    <string name="auth_error_contrasena_rango">La contraseña debe tener entre 8 y 72 caracteres</string>
+    <string name="auth_error_contrasena_max">La contraseña no puede superar 72 caracteres</string>
+
     <string name="reintentar">Reintentar</string>
     <string name="cargando">Cargando</string>
 </resources>
