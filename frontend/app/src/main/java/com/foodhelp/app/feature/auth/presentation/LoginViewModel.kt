@@ -115,7 +115,8 @@ class LoginViewModel @Inject constructor(
                     errorGeneral = mapeado.mensaje?.let(MensajeError::Recurso)
                 )
 
-            AccionError.IR_A_LOGIN, AccionError.IR_A_BIENVENIDA_HOGAR ->
+            AccionError.IR_A_LOGIN, AccionError.IR_A_BIENVENIDA_HOGAR,
+            AccionError.RECARGAR_PERFIL_E_IR_A_INVENTARIO ->
                 _estado.value = _estado.value.copy(
                     errorGeneral = MensajeError.Recurso(R.string.error_generico)
                 )
