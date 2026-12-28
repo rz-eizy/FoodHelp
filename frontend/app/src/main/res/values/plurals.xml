@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="urgencia_vencio_hace_dias">
+        <item quantity="one">Venció hace %d día</item>
+        <item quantity="other">Venció hace %d días</item>
+    </plurals>
+    <plurals name="urgencia_vence_en_dias">
+        <item quantity="one">Vence en %d día</item>
+        <item quantity="other">Vence en %d días</item>
+    </plurals>
+</resources>

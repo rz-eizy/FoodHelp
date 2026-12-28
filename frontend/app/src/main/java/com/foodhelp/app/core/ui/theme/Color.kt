@@ -1,11 +1,26 @@
 package com.foodhelp.app.core.ui.theme
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+@Immutable
+data class ParColoresUrgencia(val fondo: Color, val texto: Color)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+@Immutable
+data class ColoresUrgencia(
+    val vencido: ParColoresUrgencia,
+    val pronto: ParColoresUrgencia,
+    val proximo: ParColoresUrgencia
+)
+
+val ColoresUrgenciaClaro = ColoresUrgencia(
+    vencido = ParColoresUrgencia(fondo = Color(0xFFFFDAD6), texto = Color(0xFF410002)),
+    pronto = ParColoresUrgencia(fondo = Color(0xFFFFDDB3), texto = Color(0xFF2A1800)),
+    proximo = ParColoresUrgencia(fondo = Color(0xFFF6E587), texto = Color(0xFF201C00))
+)
+
+val ColoresUrgenciaOscuro = ColoresUrgencia(
+    vencido = ParColoresUrgencia(fondo = Color(0xFF93000A), texto = Color(0xFFFFDAD6)),
+    pronto = ParColoresUrgencia(fondo = Color(0xFF653E00), texto = Color(0xFFFFDDB3)),
+    proximo = ParColoresUrgencia(fondo = Color(0xFF514700), texto = Color(0xFFF6E587))
+)
