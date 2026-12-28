@@ -40,6 +40,7 @@
 
     <string name="error_credenciales_invalidas">El correo o la contraseña no coinciden.</string>
     <string name="error_correo_ya_registrado">Ese correo ya tiene una cuenta.</string>
+    <string name="error_contrasena_incorrecta">La contraseña no es correcta.</string>
     <string name="error_demasiados_intentos">Fueron demasiados intentos. Espera un momento y prueba de nuevo.</string>
 
     <string name="login_correo">Correo electrónico</string>

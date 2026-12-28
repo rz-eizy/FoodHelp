@@ -38,6 +38,12 @@ fun mapearError(error: ApiError): ErrorMapeado = when (error.codigo) {
         campo = "correo"
     )
 
+    CodigoError.CONTRASENA_INCORRECTA -> ErrorMapeado(
+        mensaje = R.string.error_contrasena_incorrecta,
+        accion = AccionError.CAMPOS,
+        campo = "contrasena"
+    )
+
     CodigoError.VALIDACION -> ErrorMapeado(
         mensaje = R.string.error_generico,
         accion = AccionError.CAMPOS
