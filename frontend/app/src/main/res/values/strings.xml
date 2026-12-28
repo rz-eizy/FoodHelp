@@ -19,6 +19,19 @@
     <string name="urgencia_vence_hoy">Vence hoy</string>
     <string name="urgencia_vence_manana">Vence mañana</string>
 
+    <string name="pantalla_login">Entra a tu cuenta</string>
+    <string name="pantalla_registro">Crear cuenta</string>
+    <string name="pantalla_bienvenida_hogar">Bienvenida al hogar</string>
+    <string name="pantalla_crear_hogar">Crear hogar</string>
+    <string name="pantalla_unirse_hogar">Unirme con código</string>
+    <string name="pantalla_codigo_creado">Código del hogar</string>
+    <string name="pantalla_detalle_producto">Detalle del producto</string>
+    <string name="pantalla_editar_producto">Editar producto</string>
+    <string name="pantalla_alertas">Alertas</string>
+    <string name="pantalla_mi_hogar">Mi hogar</string>
+    <string name="pantalla_detalle_receta">Detalle de la receta</string>
+    <string name="pantalla_cuenta">Cuenta</string>
+
     <string name="reintentar">Reintentar</string>
     <string name="cargando">Cargando</string>
 </resources>
