@@ -38,7 +38,7 @@ class AperturaViewModelTest {
 
     @Test
     fun `sin sesion lleva a login sin consultar el perfil`() = runTest {
-        val sesion = crearSesion(conToken = false)
+        val sesion = crearSesion(autenticada = false)
         val repositorio = PerfilRepositorioFalso()
 
         val viewModel = AperturaViewModel(sesion, repositorio)
@@ -53,7 +53,7 @@ class AperturaViewModelTest {
 
     @Test
     fun `con sesion y sin hogar lleva a bienvenida de hogar`() = runTest {
-        val sesion = crearSesion(conToken = true)
+        val sesion = crearSesion(autenticada = true)
         val repositorio = PerfilRepositorioFalso(resultado = exito(perfil(hogar = null)))
 
         val viewModel = AperturaViewModel(sesion, repositorio)
@@ -65,7 +65,7 @@ class AperturaViewModelTest {
 
     @Test
     fun `con sesion y hogar lleva a inventario`() = runTest {
-        val sesion = crearSesion(conToken = true)
+        val sesion = crearSesion(autenticada = true)
         val repositorio = PerfilRepositorioFalso(resultado = exito(perfil(hogar = HOGAR)))
 
         val viewModel = AperturaViewModel(sesion, repositorio)
@@ -76,7 +76,7 @@ class AperturaViewModelTest {
 
     @Test
     fun `sin red muestra error y reintentar conserva la sesion`() = runTest {
-        val sesion = crearSesion(conToken = true)
+        val sesion = crearSesion(autenticada = true)
         val repositorio = PerfilRepositorioFalso(
             resultado = error(CodigoError.SIN_CONEXION)
         )
@@ -100,7 +100,7 @@ class AperturaViewModelTest {
 
     @Test
     fun `un 401 cierra la sesion y lleva a login con aviso`() = runTest {
-        val sesion = crearSesion(conToken = true)
+        val sesion = crearSesion(autenticada = true)
         val repositorio = PerfilRepositorioFalso(
             resultado = error(CodigoError.NO_AUTENTICADO, statusCode = 401)
         )
@@ -117,7 +117,7 @@ class AperturaViewModelTest {
 
     @Test
     fun `un SIN_HOGAR del perfil lleva a bienvenida de hogar sin cerrar sesion`() = runTest {
-        val sesion = crearSesion(conToken = true)
+        val sesion = crearSesion(autenticada = true)
         val repositorio = PerfilRepositorioFalso(
             resultado = error(CodigoError.SIN_HOGAR, statusCode = 403)
         )
@@ -129,10 +129,10 @@ class AperturaViewModelTest {
         assertTrue(sesion.estado.value == SessionManager.Estado.ConSesion)
     }
 
-    private suspend fun crearSesion(conToken: Boolean): SessionManager {
+    private suspend fun crearSesion(autenticada: Boolean): SessionManager {
         val scope = CoroutineScope(UnconfinedTestDispatcher())
         val store = object : TokenStore {
-            private var valor: String? = if (conToken) "jwt-prueba" else null
+            private var valor: String? = if (autenticada) "jwt-prueba" else null
 
             override suspend fun leer(): String? = valor
 

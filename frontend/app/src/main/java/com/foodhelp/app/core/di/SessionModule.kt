@@ -2,6 +2,7 @@ package com.foodhelp.app.core.di
 
 import android.content.Context
 import com.foodhelp.app.core.session.DataStoreAlmacenCifrado
+import com.foodhelp.app.core.session.EventosGlobales
 import com.foodhelp.app.core.session.KeystoreTokenCipher
 import com.foodhelp.app.core.session.SesionExpiradaHandler
 import com.foodhelp.app.core.session.SessionManager
@@ -42,6 +43,11 @@ object SessionModule {
 
     @Provides
     @Singleton
-    fun provideSesionExpiradaHandler(sessionManager: SessionManager): SesionExpiradaHandler =
-        sessionManager
+    fun provideSesionExpiradaHandler(
+        sessionManager: SessionManager,
+        eventosGlobales: EventosGlobales
+    ): SesionExpiradaHandler = SesionExpiradaHandler {
+        sessionManager.onSesionExpirada()
+        eventosGlobales.sesionExpirada()
+    }
 }

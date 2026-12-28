@@ -5,6 +5,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -18,6 +19,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.foodhelp.app.R
+import com.foodhelp.app.core.session.EventosGlobales
+import com.foodhelp.app.core.session.SessionManager
 import com.foodhelp.app.core.ui.component.DestinoPrincipal
 import com.foodhelp.app.core.ui.component.FoodBottomBar
 import com.foodhelp.app.core.ui.component.FoodTopBar
@@ -25,7 +28,11 @@ import com.foodhelp.app.feature.apertura.presentation.AperturaRoute
 import kotlinx.coroutines.launch
 
 @Composable
-fun FoodHelpApp(navController: NavHostController = rememberNavController()) {
+fun FoodHelpApp(
+    eventosGlobales: EventosGlobales,
+    sessionManager: SessionManager,
+    navController: NavHostController = rememberNavController()
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destino = backStackEntry?.destination
     val pestana = pestanaDe(destino)
@@ -33,6 +40,33 @@ fun FoodHelpApp(navController: NavHostController = rememberNavController()) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val mensajeSesionExpirada = stringResource(R.string.sesion_expirada)
+
+    fun irALogin(sesionExpirada: Boolean) {
+        if (navController.currentDestination?.hasRoute<Ruta.Login>() == true) return
+        navController.navegarLimpiandoPila(Ruta.Login)
+        if (sesionExpirada) {
+            scope.launch { snackbarHostState.showSnackbar(mensajeSesionExpirada) }
+        }
+    }
+
+    fun irABienvenidaHogar() {
+        val actual = navController.currentDestination
+        if (actual?.hasRoute<Ruta.BienvenidaHogar>() == true) return
+        navController.navegarLimpiandoPila(Ruta.BienvenidaHogar)
+    }
+
+    LaunchedEffect(eventosGlobales) {
+        eventosGlobales.eventos.collect { evento ->
+            when (evento) {
+                EventosGlobales.Evento.SesionExpirada -> {
+                    sessionManager.cerrar()
+                    irALogin(sesionExpirada = true)
+                }
+
+                EventosGlobales.Evento.SinHogar -> irABienvenidaHogar()
+            }
+        }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -73,15 +107,8 @@ fun FoodHelpApp(navController: NavHostController = rememberNavController()) {
         ) {
             composable<Ruta.Apertura> {
                 AperturaRoute(
-                    onIrALogin = { sesionExpirada ->
-                        navController.navegarLimpiandoPila(Ruta.Login)
-                        if (sesionExpirada) {
-                            scope.launch { snackbarHostState.showSnackbar(mensajeSesionExpirada) }
-                        }
-                    },
-                    onIrABienvenidaHogar = {
-                        navController.navegarLimpiandoPila(Ruta.BienvenidaHogar)
-                    },
+                    onIrALogin = { sesionExpirada -> irALogin(sesionExpirada) },
+                    onIrABienvenidaHogar = { irABienvenidaHogar() },
                     onIrAInventario = {
                         navController.navegarLimpiandoPila(Ruta.Inventario)
                     }
