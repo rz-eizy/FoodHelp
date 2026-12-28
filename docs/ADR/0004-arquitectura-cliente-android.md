@@ -1,7 +1,7 @@
 # ADR 0004: Arquitectura Base del Cliente Android
 
 **Fecha:** 2026-12-24
-**Estado:** Propuesto
+**Estado:** Aceptado
 **Extiende:** ADR 0001 (seccion Frontend)
 
 ## Contexto
@@ -32,7 +32,7 @@ Los nombres de feature coinciden con las areas del ADR 0003.
 * Corrutinas y Flow para asincronia; Hilt para inyeccion; Navigation Compose para la navegacion; Coil para imagenes.
 
 ### 4. Red y errores
-* Retrofit con OkHttp y `kotlinx.serialization`. IDs UUID como `String`; fechas `YYYY-MM-DD` como `java.time.LocalDate`, con desugaring habilitado.
+* Retrofit con OkHttp y `kotlinx.serialization`. IDs UUID como `String`; fechas `YYYY-MM-DD` como `java.time.LocalDate` (disponible desde API 26; `minSdk` 26 sin desugaring).
 * La URL base depende de la variante de build: debug usa el emulador (`10.0.2.2`) y release exige HTTPS. El trafico en claro solo se permite en debug mediante la configuracion de seguridad de red.
 * Un interceptor agrega `Authorization: Bearer`. Un 401 limpia la sesion y lleva a Login; un 403 no la limpia; 429 se muestra como "demasiados intentos".
 * Un parser unico del cuerpo `{error, codigo, campos?}` produce errores tipados por `codigo`; la UI nunca interpreta el texto.
@@ -45,6 +45,8 @@ Los nombres de feature coinciden con las areas del ADR 0003.
 ### 6. Principio de cliente ligero
 El cliente no calcula caducidad ni consulta APIs de terceros. Muestra `diasRestantes` y `vencido` tal como los entrega el servidor. El MVP no usa base de datos local; el autocompletado (RF-07) y los filtros (RF-04) siguen como deuda tecnica.
 
+**Excepcion:** en el inventario la urgencia se deriva de `fechaVencimiento` con un `Clock` en America/Santiago, solo para mostrar, porque `ArticuloDTO` no trae `diasRestantes`. No decide nada del negocio: el servidor sigue siendo la fuente de verdad de las alertas.
+
 ### 7. Notificaciones
 Hasta que exista FCM (RNF-03), un `Worker` periodico consulta el contador de alertas no leidas y lanza notificaciones locales.
 
@@ -52,7 +54,7 @@ Hasta que exista FCM (RNF-03), un `Worker` periodico consulta el contador de ale
 JUnit con corrutinas de prueba para `ViewModel` y repositorios, y pruebas de UI de Compose para flujos clave. ktlint se ejecuta en `pre-commit` y los tests unitarios en `pre-push` (activacion en el PR de CI del frontend).
 
 ## Fuera del alcance de este ADR
-Diseno visual, sistema de componentes, FCM y modelo offline.
+Diseno visual, sistema de componentes (ver `docs/DISENO_ANDROID.md`), FCM y modelo offline.
 
 ## Consecuencias
 * **Positivas:** estructura clara y proporcional al tamano del equipo; el contrato de errores del backend se consume con un solo punto de parseo; las features se corresponden con las areas de rama.
