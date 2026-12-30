@@ -24,6 +24,31 @@ class MapeoErroresTest {
     }
 
     @Test
+    fun `fecha pasada marca el campo fecha de vencimiento`() {
+        val mapeado = mapearError(error(CodigoError.FECHA_VENCIMIENTO_PASADA))
+
+        assertEquals(R.string.error_fecha_vencimiento_pasada, mapeado.mensaje)
+        assertEquals(AccionError.CAMPOS, mapeado.accion)
+        assertEquals("fechaVencimiento", mapeado.campo)
+    }
+
+    @Test
+    fun `cantidad insuficiente pide recargar el articulo`() {
+        val mapeado = mapearError(error(CodigoError.CANTIDAD_INSUFICIENTE))
+
+        assertEquals(R.string.error_cantidad_insuficiente, mapeado.mensaje)
+        assertEquals(AccionError.RECARGAR_ARTICULO, mapeado.accion)
+    }
+
+    @Test
+    fun `articulo no encontrado vuelve a inventario`() {
+        val mapeado = mapearError(error(CodigoError.ARTICULO_NO_ENCONTRADO))
+
+        assertEquals(R.string.error_articulo_no_encontrado, mapeado.mensaje)
+        assertEquals(AccionError.IR_A_INVENTARIO, mapeado.accion)
+    }
+
+    @Test
     fun `sin conexion o timeout pide reintentar`() {
         val sinConexion = mapearError(error(CodigoError.SIN_CONEXION))
         val timeout = mapearError(error(CodigoError.TIEMPO_AGOTADO))
