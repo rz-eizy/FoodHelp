@@ -72,7 +72,11 @@ class InventarioViewModelTest {
         assertEquals(2, estado.conteoMasAdelante)
         assertEquals(5, estado.articulos.size)
         assertEquals(
-            listOf(SeccionInventario.VENCIDOS, SeccionInventario.PROXIMOS, SeccionInventario.MAS_ADELANTE),
+            listOf(
+                SeccionInventario.VENCIDOS,
+                SeccionInventario.PROXIMOS,
+                SeccionInventario.MAS_ADELANTE
+            ),
             estado.seccionesTodos.map { it.seccion }
         )
         assertEquals(listOf("vencido"), estado.seccionesTodos[0].articulos.map { it.articulo.id })
@@ -87,7 +91,12 @@ class InventarioViewModelTest {
         assertEquals(listOf(-1, 0, 10, 11, 60), estado.articulosConDias.map { it.dias })
 
         viewModel.seleccionarFiltro(FiltroInventario.VENCIDOS)
-        assertEquals(listOf("vencido"), viewModel.estado.value.articulosFiltrados.map { it.articulo.id })
+        assertEquals(
+            listOf("vencido"),
+            viewModel.estado.value.articulosFiltrados.map {
+                it.articulo.id
+            }
+        )
 
         viewModel.seleccionarFiltro(FiltroInventario.PROXIMOS)
         assertEquals(
@@ -372,6 +381,297 @@ class InventarioViewModelTest {
         assertTrue(viewModel.estado.value.restaurando.isEmpty())
     }
 
+    @Test
+    fun `abrir agregar usa hoy de santiago y valores por defecto`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val viewModel = crearViewModel(InventarioRepositorioFalso())
+
+        viewModel.abrirAgregar()
+
+        val agregar = viewModel.estado.value.agregar
+        assertTrue(agregar.visible)
+        assertEquals(LocalDate.of(2026, 12, 20), agregar.fechaVencimiento)
+        assertEquals("1", agregar.cantidad)
+        assertEquals(Categoria.OTROS, agregar.categoria)
+        assertEquals("", agregar.nombre)
+        assertEquals(LocalDate.of(2026, 12, 20), viewModel.estado.value.hoy)
+    }
+
+    @Test
+    fun `fechas rapidas parten de hoy y suman dias semanas y mes`() {
+        val opciones = opcionesFechaRapida(LocalDate.of(2026, 12, 20))
+
+        assertEquals(
+            listOf(
+                LocalDate.of(2026, 12, 20),
+                LocalDate.of(2026, 12, 23),
+                LocalDate.of(2026, 12, 27),
+                LocalDate.of(2027, 1, 20)
+            ),
+            opciones.map { it.fecha }
+        )
+        assertEquals(
+            listOf(
+                R.string.agregar_fecha_hoy,
+                R.string.agregar_fecha_tres_dias,
+                R.string.agregar_fecha_semana,
+                R.string.agregar_fecha_mes
+            ),
+            opciones.map { it.etiqueta }
+        )
+    }
+
+    @Test
+    fun `guardar inserta reordena y cierra la hoja`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val existente = Articulo(
+            id = "b",
+            nombre = "Pan",
+            fechaVencimiento = LocalDate.of(2026, 12, 21),
+            cantidad = 1,
+            categoria = Categoria.PANADERIA,
+            hogarId = "h1",
+            nombreIngles = null
+        )
+        val creado = Articulo(
+            id = "a",
+            nombre = "Arroz",
+            fechaVencimiento = LocalDate.of(2026, 12, 21),
+            cantidad = 2,
+            categoria = Categoria.DESPENSA,
+            hogarId = "h1",
+            nombreIngles = "rice"
+        )
+        val repositorio = InventarioRepositorioFalso(
+            resultadoInventario = ApiResult.Exito(listOf(existente))
+        )
+        repositorio.resultadoCrear = ApiResult.Exito(creado)
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.abrirAgregar()
+        viewModel.onAgregarNombreChange("  Arroz  ")
+        viewModel.onAgregarCantidadChange("2")
+        viewModel.onAgregarFechaSeleccionada(LocalDate.of(2026, 12, 21))
+        viewModel.onAgregarCategoriaChange(Categoria.DESPENSA)
+        viewModel.onAgregarNombreInglesChange("  rice  ")
+        viewModel.guardarProducto(false)
+        runCurrent()
+
+        assertEquals(1, repositorio.llamadasCrear)
+        assertEquals("Arroz", repositorio.ultimoNombre)
+        assertEquals(LocalDate.of(2026, 12, 21), repositorio.ultimaFecha)
+        assertEquals(2, repositorio.ultimaCantidad)
+        assertEquals(Categoria.DESPENSA, repositorio.ultimaCategoria)
+        assertEquals("rice", repositorio.ultimoNombreIngles)
+        assertEquals(listOf("a", "b"), viewModel.estado.value.articulos.map { it.id })
+        assertFalse(viewModel.estado.value.agregar.visible)
+    }
+
+    @Test
+    fun `guardar y agregar otro limpia nombre y cantidad y conserva fecha y categoria`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val creado = articulo("nuevo", dias = 5, cantidad = 2)
+        val repositorio = InventarioRepositorioFalso()
+        repositorio.resultadoCrear = ApiResult.Exito(creado)
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.abrirAgregar()
+        viewModel.onAgregarNombreChange("Leche")
+        viewModel.onAgregarCantidadChange("2")
+        viewModel.onAgregarFechaSeleccionada(LocalDate.of(2026, 12, 25))
+        viewModel.onAgregarCategoriaChange(Categoria.LACTEOS)
+        viewModel.onAgregarNombreInglesChange("milk")
+        viewModel.alternarMasOpcionesAgregar()
+        viewModel.guardarProducto(true)
+        runCurrent()
+
+        val agregar = viewModel.estado.value.agregar
+        assertTrue(agregar.visible)
+        assertEquals("", agregar.nombre)
+        assertEquals("1", agregar.cantidad)
+        assertEquals("", agregar.nombreIngles)
+        assertEquals(LocalDate.of(2026, 12, 25), agregar.fechaVencimiento)
+        assertEquals(Categoria.LACTEOS, agregar.categoria)
+        assertTrue(agregar.masOpciones)
+        assertFalse(agregar.guardando)
+        assertEquals(listOf("nuevo"), viewModel.estado.value.articulos.map { it.id })
+    }
+
+    @Test
+    fun `validacion local valida nombre cantidad y fecha`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val repositorio = InventarioRepositorioFalso()
+        val viewModel = crearViewModel(repositorio)
+        viewModel.abrirAgregar()
+
+        viewModel.onAgregarNombreChange("   ")
+        viewModel.onAgregarCantidadChange("0")
+        viewModel.onAgregarFechaSeleccionada(LocalDate.of(2026, 12, 19))
+        viewModel.guardarProducto(false)
+        runCurrent()
+
+        val agregar = viewModel.estado.value.agregar
+        assertEquals(0, repositorio.llamadasCrear)
+        assertEquals(
+            MensajeError.Recurso(R.string.agregar_error_nombre_obligatorio),
+            agregar.errorNombre
+        )
+        assertEquals(
+            MensajeError.Recurso(R.string.agregar_error_cantidad_invalida),
+            agregar.errorCantidad
+        )
+        assertEquals(
+            MensajeError.Recurso(R.string.error_fecha_vencimiento_pasada),
+            agregar.errorFecha
+        )
+        assertTrue(agregar.visible)
+    }
+
+    @Test
+    fun `fecha pasada del servidor marca la fecha y recalcula hoy`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val relojMutable = RelojMutable(Instant.parse("2026-12-20T12:00:00Z"))
+        val repositorio = InventarioRepositorioFalso()
+        repositorio.resultadoCrear = error(
+            CodigoError.FECHA_VENCIMIENTO_PASADA,
+            statusCode = 400
+        )
+        repositorio.alCrear = {
+            relojMutable.instante = Instant.parse("2026-12-21T12:00:00Z")
+        }
+        val viewModel = InventarioViewModel(repositorio, crearSesion(), relojMutable)
+        viewModel.alVolver()
+        runCurrent()
+        viewModel.abrirAgregar()
+
+        viewModel.onAgregarNombreChange("Leche")
+        viewModel.guardarProducto(false)
+        runCurrent()
+
+        val agregar = viewModel.estado.value.agregar
+        assertEquals(LocalDate.of(2026, 12, 21), viewModel.estado.value.hoy)
+        assertEquals(
+            MensajeError.Recurso(R.string.error_fecha_vencimiento_pasada),
+            agregar.errorFecha
+        )
+        assertEquals("Leche", agregar.nombre)
+        assertTrue(agregar.visible)
+        assertFalse(agregar.guardando)
+    }
+
+    @Test
+    fun `fallo de red al guardar conserva lo escrito`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val repositorio = InventarioRepositorioFalso()
+        repositorio.resultadoCrear = error(CodigoError.SIN_CONEXION)
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.abrirAgregar()
+        viewModel.onAgregarNombreChange("Leche")
+        viewModel.onAgregarCantidadChange("3")
+        viewModel.onAgregarFechaSeleccionada(LocalDate.of(2026, 12, 25))
+        viewModel.onAgregarCategoriaChange(Categoria.LACTEOS)
+        viewModel.onAgregarNombreInglesChange("milk")
+        viewModel.alternarMasOpcionesAgregar()
+        viewModel.guardarProducto(false)
+        runCurrent()
+
+        val agregar = viewModel.estado.value.agregar
+        assertTrue(agregar.visible)
+        assertEquals("Leche", agregar.nombre)
+        assertEquals("3", agregar.cantidad)
+        assertEquals(LocalDate.of(2026, 12, 25), agregar.fechaVencimiento)
+        assertEquals(Categoria.LACTEOS, agregar.categoria)
+        assertEquals("milk", agregar.nombreIngles)
+        assertTrue(agregar.masOpciones)
+        assertEquals(
+            MensajeError.Recurso(R.string.error_sin_conexion),
+            agregar.errorGeneral
+        )
+        assertFalse(agregar.guardando)
+    }
+
+    @Test
+    fun `validacion del servidor muestra errores por campo`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val repositorio = InventarioRepositorioFalso()
+        repositorio.resultadoCrear = error(
+            CodigoError.VALIDACION,
+            statusCode = 400,
+            campos = mapOf("nombre" to "Nombre malo", "cantidad" to "Cantidad mala")
+        )
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+        viewModel.abrirAgregar()
+
+        viewModel.onAgregarNombreChange("Leche")
+        viewModel.guardarProducto(false)
+        runCurrent()
+
+        val agregar = viewModel.estado.value.agregar
+        assertEquals(MensajeError.Texto("Nombre malo"), agregar.errorNombre)
+        assertEquals(MensajeError.Texto("Cantidad mala"), agregar.errorCantidad)
+        assertTrue(agregar.visible)
+    }
+
+    @Test
+    fun `validacion del servidor con campo desconocido avisa por snackbar`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val repositorio = InventarioRepositorioFalso()
+        repositorio.resultadoCrear = error(
+            CodigoError.VALIDACION,
+            statusCode = 400,
+            campos = mapOf("raro" to "No esperado")
+        )
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+        viewModel.abrirAgregar()
+
+        viewModel.onAgregarNombreChange("Leche")
+        viewModel.guardarProducto(false)
+        runCurrent()
+
+        assertEquals(
+            InventarioEvento.MostrarSnackbar(R.string.error_generico),
+            viewModel.eventos.first()
+        )
+        assertTrue(viewModel.estado.value.agregar.visible)
+    }
+
+    @Test
+    fun `doble envio bloquea y cierra la hoja al terminar`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val compuerta = CompletableDeferred<Unit>()
+        val repositorio = InventarioRepositorioFalso(compuertaCrear = compuerta)
+        repositorio.resultadoCrear = ApiResult.Exito(articulo("a1", dias = 2, cantidad = 1))
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+        viewModel.abrirAgregar()
+        viewModel.onAgregarNombreChange("Leche")
+
+        viewModel.guardarProducto(false)
+        runCurrent()
+        assertTrue(viewModel.estado.value.agregar.guardando)
+
+        viewModel.guardarProducto(false)
+        runCurrent()
+        assertEquals(1, repositorio.llamadasCrear)
+
+        compuerta.complete(Unit)
+        runCurrent()
+        assertFalse(viewModel.estado.value.agregar.visible)
+        assertFalse(viewModel.estado.value.agregar.guardando)
+    }
+
     private suspend fun crearSesion(): SessionManager {
         val scope = CoroutineScope(UnconfinedTestDispatcher())
         val store = object : TokenStore {
@@ -399,11 +699,7 @@ class InventarioViewModelTest {
         clock = reloj
     )
 
-    private fun articulo(
-        id: String,
-        dias: Int,
-        cantidad: Int = 1
-    ): Articulo = Articulo(
+    private fun articulo(id: String, dias: Int, cantidad: Int = 1): Articulo = Articulo(
         id = id,
         nombre = "Producto $id",
         fechaVencimiento = LocalDate.of(2026, 12, 20).plusDays(dias.toLong()),
@@ -418,7 +714,8 @@ class InventarioViewModelTest {
         var resultadoCrear: ApiResult<Articulo>? = null,
         var resultadoRestar: ApiResult<Articulo>? = null,
         private val compuerta: CompletableDeferred<Unit>? = null,
-        private val compuertaRestar: CompletableDeferred<Unit>? = null
+        private val compuertaRestar: CompletableDeferred<Unit>? = null,
+        private val compuertaCrear: CompletableDeferred<Unit>? = null
     ) : InventarioRepositorio {
         override val revision: StateFlow<Int> = MutableStateFlow(0)
         var llamadasInventario = 0
@@ -426,6 +723,17 @@ class InventarioViewModelTest {
         var llamadasCrear = 0
             private set
         var llamadasRestar = 0
+            private set
+        var alCrear: (() -> Unit)? = null
+        var ultimoNombre: String? = null
+            private set
+        var ultimaFecha: LocalDate? = null
+            private set
+        var ultimaCantidad: Int? = null
+            private set
+        var ultimaCategoria: Categoria? = null
+            private set
+        var ultimoNombreIngles: String? = null
             private set
 
         override suspend fun obtenerInventario(): ApiResult<List<Articulo>> {
@@ -442,10 +750,20 @@ class InventarioViewModelTest {
             nombreIngles: String?
         ): ApiResult<Articulo> {
             llamadasCrear++
+            ultimoNombre = nombre
+            ultimaFecha = fechaVencimiento
+            ultimaCantidad = cantidad
+            ultimaCategoria = categoria
+            ultimoNombreIngles = nombreIngles
+            alCrear?.invoke()
+            compuertaCrear?.await()
             return resultadoCrear ?: error(CodigoError.ERROR_INTERNO)
         }
 
-        override suspend fun restarCantidad(articuloId: String, cantidad: Int): ApiResult<Articulo> {
+        override suspend fun restarCantidad(
+            articuloId: String,
+            cantidad: Int
+        ): ApiResult<Articulo> {
             llamadasRestar++
             compuertaRestar?.await()
             return resultadoRestar ?: error(CodigoError.ERROR_INTERNO)
@@ -453,6 +771,21 @@ class InventarioViewModelTest {
     }
 }
 
-private fun error(codigo: CodigoError, statusCode: Int = 0): ApiResult.Error = ApiResult.Error(
-    ApiError(statusCode = statusCode, codigo = codigo, mensaje = "error")
+private fun error(
+    codigo: CodigoError,
+    statusCode: Int = 0,
+    campos: Map<String, String> = emptyMap()
+): ApiResult.Error = ApiResult.Error(
+    ApiError(statusCode = statusCode, codigo = codigo, mensaje = "error", campos = campos)
 )
+
+private class RelojMutable(
+    var instante: Instant,
+    private val zona: ZoneId = ZoneId.of("America/Santiago")
+) : Clock() {
+    override fun getZone(): ZoneId = zona
+
+    override fun withZone(zone: ZoneId): Clock = RelojMutable(instante, zone)
+
+    override fun instant(): Instant = instante
+}

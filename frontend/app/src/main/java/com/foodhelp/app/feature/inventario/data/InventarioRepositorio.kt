@@ -83,21 +83,19 @@ class InventarioRepositorioImpl @Inject constructor(
         is ApiResult.Error -> resultado
     }
 
-    override suspend fun restarCantidad(
-        articuloId: String,
-        cantidad: Int
-    ): ApiResult<Articulo> = when (
-        val resultado = safeApiCall(errorParser) {
-            api.restarCantidad(articuloId, RestarCantidadRequestDto(cantidad))
-        }
-    ) {
-        is ApiResult.Exito -> {
-            notificarCambio()
-            ApiResult.Exito(resultado.datos.aDominio())
-        }
+    override suspend fun restarCantidad(articuloId: String, cantidad: Int): ApiResult<Articulo> =
+        when (
+            val resultado = safeApiCall(errorParser) {
+                api.restarCantidad(articuloId, RestarCantidadRequestDto(cantidad))
+            }
+        ) {
+            is ApiResult.Exito -> {
+                notificarCambio()
+                ApiResult.Exito(resultado.datos.aDominio())
+            }
 
-        is ApiResult.Error -> resultado
-    }
+            is ApiResult.Error -> resultado
+        }
 
     private fun notificarCambio() {
         _revision.update { it + 1 }

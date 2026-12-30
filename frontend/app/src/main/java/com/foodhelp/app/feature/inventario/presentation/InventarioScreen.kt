@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -71,7 +74,18 @@ fun InventarioRoute(
         onIrADetalle = onIrADetalle,
         onRestar = viewModel::onRestar,
         onConfirmarUltimaUnidad = viewModel::confirmarRestarUltima,
-        onCancelarUltimaUnidad = viewModel::cancelarRestarUltima
+        onCancelarUltimaUnidad = viewModel::cancelarRestarUltima,
+        onAbrirAgregar = viewModel::abrirAgregar,
+        accionesAgregar = AgregarProductoAcciones(
+            onNombreChange = viewModel::onAgregarNombreChange,
+            onCantidadChange = viewModel::onAgregarCantidadChange,
+            onFechaSeleccionada = viewModel::onAgregarFechaSeleccionada,
+            onCategoriaChange = viewModel::onAgregarCategoriaChange,
+            onNombreInglesChange = viewModel::onAgregarNombreInglesChange,
+            onToggleMasOpciones = viewModel::alternarMasOpcionesAgregar,
+            onGuardar = viewModel::guardarProducto,
+            onCerrar = viewModel::cerrarAgregar
+        )
     )
 }
 
@@ -84,8 +98,11 @@ fun InventarioScreen(
     onRestar: (Articulo) -> Unit,
     onConfirmarUltimaUnidad: () -> Unit,
     onCancelarUltimaUnidad: () -> Unit,
+    onAbrirAgregar: () -> Unit,
+    accionesAgregar: AgregarProductoAcciones,
     modifier: Modifier = Modifier
 ) {
+    val mostrarErrorCompleto = estado.errorCarga != null && estado.articulos.isEmpty()
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -96,7 +113,7 @@ fun InventarioScreen(
                     modifier = Modifier.padding(16.dp)
                 )
 
-                estado.errorCarga != null && estado.articulos.isEmpty() -> ErrorState(
+                mostrarErrorCompleto -> ErrorState(
                     mensaje = estado.errorCarga.aTexto(),
                     onReintentar = onReintentar,
                     modifier = Modifier.align(Alignment.Center)
@@ -114,7 +131,29 @@ fun InventarioScreen(
                     )
                 }
             }
+            if (!estado.cargandoInicial && !mostrarErrorCompleto) {
+                ExtendedFloatingActionButton(
+                    onClick = onAbrirAgregar,
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_agregar),
+                            contentDescription = null
+                        )
+                    },
+                    text = { Text(text = stringResource(R.string.inventario_agregar)) },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp)
+                )
+            }
         }
+    }
+    if (estado.agregar.visible) {
+        AgregarProductoSheet(
+            estado = estado.agregar,
+            hoy = estado.hoy,
+            acciones = accionesAgregar
+        )
     }
     val ultimaUnidad = estado.dialogoUltimaUnidad
     if (ultimaUnidad != null) {
@@ -222,7 +261,7 @@ private fun ContenidoInventario(
                 start = 16.dp,
                 end = 16.dp,
                 top = 8.dp,
-                bottom = 16.dp
+                bottom = 96.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -251,7 +290,7 @@ private fun ContenidoInventario(
                 start = 16.dp,
                 end = 16.dp,
                 top = 8.dp,
-                bottom = 16.dp
+                bottom = 96.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -356,7 +395,9 @@ private fun PreviewInventario(darkTheme: Boolean) {
             onIrADetalle = {},
             onRestar = {},
             onConfirmarUltimaUnidad = {},
-            onCancelarUltimaUnidad = {}
+            onCancelarUltimaUnidad = {},
+            onAbrirAgregar = {},
+            accionesAgregar = AgregarProductoAcciones()
         )
     }
 }
