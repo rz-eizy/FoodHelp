@@ -220,6 +220,158 @@ class InventarioViewModelTest {
         assertFalse(viewModel.estado.value.cargandoInicial)
     }
 
+    @Test
+    fun `restar actualiza la cantidad del articulo`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val original = articulo("a1", dias = 2, cantidad = 2)
+        val repositorio = InventarioRepositorioFalso(
+            resultadoInventario = ApiResult.Exito(listOf(original))
+        )
+        repositorio.resultadoRestar = ApiResult.Exito(original.copy(cantidad = 1))
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.onRestar(original)
+        runCurrent()
+
+        assertEquals(1, repositorio.llamadasRestar)
+        assertEquals(1, viewModel.estado.value.articulos.first().cantidad)
+        assertNull(viewModel.estado.value.dialogoUltimaUnidad)
+        assertTrue(viewModel.estado.value.restaurando.isEmpty())
+    }
+
+    @Test
+    fun `restar ultima unidad pide confirmacion y con cantidad cero quita la fila`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val original = articulo("a1", dias = 2, cantidad = 1)
+        val repositorio = InventarioRepositorioFalso(
+            resultadoInventario = ApiResult.Exito(listOf(original))
+        )
+        repositorio.resultadoRestar = ApiResult.Exito(original.copy(cantidad = 0))
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.onRestar(original)
+        runCurrent()
+        assertEquals(original, viewModel.estado.value.dialogoUltimaUnidad)
+        assertEquals(0, repositorio.llamadasRestar)
+
+        viewModel.cancelarRestarUltima()
+        assertNull(viewModel.estado.value.dialogoUltimaUnidad)
+        assertEquals(0, repositorio.llamadasRestar)
+
+        viewModel.onRestar(original)
+        viewModel.confirmarRestarUltima()
+        runCurrent()
+
+        assertEquals(1, repositorio.llamadasRestar)
+        assertNull(viewModel.estado.value.dialogoUltimaUnidad)
+        assertTrue(viewModel.estado.value.articulos.isEmpty())
+        assertTrue(viewModel.estado.value.restaurando.isEmpty())
+    }
+
+    @Test
+    fun `restar bloquea la fila mientras responde`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val compuerta = CompletableDeferred<Unit>()
+        val original = articulo("a1", dias = 2, cantidad = 2)
+        val repositorio = InventarioRepositorioFalso(
+            resultadoInventario = ApiResult.Exito(listOf(original)),
+            compuertaRestar = compuerta
+        )
+        repositorio.resultadoRestar = ApiResult.Exito(original.copy(cantidad = 1))
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.onRestar(original)
+        runCurrent()
+        assertTrue("a1" in viewModel.estado.value.restaurando)
+
+        viewModel.onRestar(original)
+        runCurrent()
+        assertEquals(1, repositorio.llamadasRestar)
+
+        compuerta.complete(Unit)
+        runCurrent()
+        assertTrue(viewModel.estado.value.restaurando.isEmpty())
+        assertEquals(1, viewModel.estado.value.articulos.first().cantidad)
+    }
+
+    @Test
+    fun `cantidad insuficiente avisa y recarga el inventario`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val original = articulo("a1", dias = 2, cantidad = 3)
+        val repositorio = InventarioRepositorioFalso(
+            resultadoInventario = ApiResult.Exito(listOf(original))
+        )
+        repositorio.resultadoRestar = error(CodigoError.CANTIDAD_INSUFICIENTE, statusCode = 400)
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+
+        repositorio.resultadoInventario = ApiResult.Exito(listOf(original.copy(cantidad = 2)))
+        viewModel.onRestar(original)
+        runCurrent()
+
+        assertEquals(
+            InventarioEvento.MostrarSnackbar(R.string.error_cantidad_insuficiente),
+            viewModel.eventos.first()
+        )
+        assertEquals(2, repositorio.llamadasInventario)
+        assertEquals(2, viewModel.estado.value.articulos.first().cantidad)
+    }
+
+    @Test
+    fun `articulo no encontrado avisa y recarga el inventario`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val original = articulo("a1", dias = 2, cantidad = 2)
+        val repositorio = InventarioRepositorioFalso(
+            resultadoInventario = ApiResult.Exito(listOf(original))
+        )
+        repositorio.resultadoRestar = error(CodigoError.ARTICULO_NO_ENCONTRADO, statusCode = 404)
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+
+        repositorio.resultadoInventario = ApiResult.Exito(emptyList())
+        viewModel.onRestar(original)
+        runCurrent()
+
+        assertEquals(
+            InventarioEvento.MostrarSnackbar(R.string.error_articulo_no_encontrado),
+            viewModel.eventos.first()
+        )
+        assertEquals(2, repositorio.llamadasInventario)
+        assertTrue(viewModel.estado.value.articulos.isEmpty())
+    }
+
+    @Test
+    fun `error de red al restar conserva la fila y avisa`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val original = articulo("a1", dias = 2, cantidad = 2)
+        val repositorio = InventarioRepositorioFalso(
+            resultadoInventario = ApiResult.Exito(listOf(original))
+        )
+        repositorio.resultadoRestar = error(CodigoError.SIN_CONEXION)
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.onRestar(original)
+        runCurrent()
+
+        assertEquals(
+            InventarioEvento.MostrarSnackbar(R.string.error_sin_conexion),
+            viewModel.eventos.first()
+        )
+        assertEquals(1, repositorio.llamadasInventario)
+        assertEquals(2, viewModel.estado.value.articulos.first().cantidad)
+        assertTrue(viewModel.estado.value.restaurando.isEmpty())
+    }
+
     private suspend fun crearSesion(): SessionManager {
         val scope = CoroutineScope(UnconfinedTestDispatcher())
         val store = object : TokenStore {
@@ -265,7 +417,8 @@ class InventarioViewModelTest {
         var resultadoInventario: ApiResult<List<Articulo>> = ApiResult.Exito(emptyList()),
         var resultadoCrear: ApiResult<Articulo>? = null,
         var resultadoRestar: ApiResult<Articulo>? = null,
-        private val compuerta: CompletableDeferred<Unit>? = null
+        private val compuerta: CompletableDeferred<Unit>? = null,
+        private val compuertaRestar: CompletableDeferred<Unit>? = null
     ) : InventarioRepositorio {
         override val revision: StateFlow<Int> = MutableStateFlow(0)
         var llamadasInventario = 0
@@ -294,6 +447,7 @@ class InventarioViewModelTest {
 
         override suspend fun restarCantidad(articuloId: String, cantidad: Int): ApiResult<Articulo> {
             llamadasRestar++
+            compuertaRestar?.await()
             return resultadoRestar ?: error(CodigoError.ERROR_INTERNO)
         }
     }

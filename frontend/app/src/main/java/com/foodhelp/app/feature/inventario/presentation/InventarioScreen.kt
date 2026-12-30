@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,7 +68,10 @@ fun InventarioRoute(
         estado = estado,
         onFiltroChange = viewModel::seleccionarFiltro,
         onReintentar = viewModel::reintentar,
-        onIrADetalle = onIrADetalle
+        onIrADetalle = onIrADetalle,
+        onRestar = viewModel::onRestar,
+        onConfirmarUltimaUnidad = viewModel::confirmarRestarUltima,
+        onCancelarUltimaUnidad = viewModel::cancelarRestarUltima
     )
 }
 
@@ -76,6 +81,9 @@ fun InventarioScreen(
     onFiltroChange: (FiltroInventario) -> Unit,
     onReintentar: () -> Unit,
     onIrADetalle: (String) -> Unit,
+    onRestar: (Articulo) -> Unit,
+    onConfirmarUltimaUnidad: () -> Unit,
+    onCancelarUltimaUnidad: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -101,11 +109,36 @@ fun InventarioScreen(
                     )
                     ContenidoInventario(
                         estado = estado,
-                        onIrADetalle = onIrADetalle
+                        onIrADetalle = onIrADetalle,
+                        onRestar = onRestar
                     )
                 }
             }
         }
+    }
+    val ultimaUnidad = estado.dialogoUltimaUnidad
+    if (ultimaUnidad != null) {
+        AlertDialog(
+            onDismissRequest = onCancelarUltimaUnidad,
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.inventario_ultima_unidad,
+                        ultimaUnidad.nombre
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmarUltimaUnidad) {
+                    Text(text = stringResource(R.string.inventario_sacar))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelarUltimaUnidad) {
+                    Text(text = stringResource(R.string.inventario_cancelar))
+                }
+            }
+        )
     }
 }
 
@@ -159,7 +192,8 @@ private fun FiltrosInventario(
 @Composable
 private fun ContenidoInventario(
     estado: InventarioUiState,
-    onIrADetalle: (String) -> Unit
+    onIrADetalle: (String) -> Unit,
+    onRestar: (Articulo) -> Unit
 ) {
     when {
         estado.articulos.isEmpty() -> Box(
@@ -201,7 +235,12 @@ private fun ContenidoInventario(
                     )
                 }
                 items(items = seccion.articulos, key = { it.articulo.id }) { fila ->
-                    FilaProducto(fila = fila, onIrADetalle = onIrADetalle)
+                    FilaProducto(
+                        fila = fila,
+                        restaurando = fila.articulo.id in estado.restaurando,
+                        onRestar = onRestar,
+                        onIrADetalle = onIrADetalle
+                    )
                 }
             }
         }
@@ -217,7 +256,12 @@ private fun ContenidoInventario(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(items = estado.articulosFiltrados, key = { it.articulo.id }) { fila ->
-                FilaProducto(fila = fila, onIrADetalle = onIrADetalle)
+                FilaProducto(
+                    fila = fila,
+                    restaurando = fila.articulo.id in estado.restaurando,
+                    onRestar = onRestar,
+                    onIrADetalle = onIrADetalle
+                )
             }
         }
     }
@@ -226,6 +270,8 @@ private fun ContenidoInventario(
 @Composable
 private fun FilaProducto(
     fila: ArticuloConDias,
+    restaurando: Boolean,
+    onRestar: (Articulo) -> Unit,
     onIrADetalle: (String) -> Unit
 ) {
     ProductRow(
@@ -233,9 +279,9 @@ private fun FilaProducto(
         unidades = fila.articulo.cantidad,
         categoria = stringResource(fila.articulo.categoria.etiquetaRes()),
         dias = fila.dias,
-        onRestar = {},
+        onRestar = { onRestar(fila.articulo) },
         onClick = { onIrADetalle(fila.articulo.id) },
-        restarHabilitado = false
+        restarHabilitado = !restaurando
     )
 }
 
@@ -307,7 +353,10 @@ private fun PreviewInventario(darkTheme: Boolean) {
             estado = estadoPreview(),
             onFiltroChange = {},
             onReintentar = {},
-            onIrADetalle = {}
+            onIrADetalle = {},
+            onRestar = {},
+            onConfirmarUltimaUnidad = {},
+            onCancelarUltimaUnidad = {}
         )
     }
 }

@@ -129,6 +129,79 @@ class InventarioViewModel @Inject constructor(
         _estado.value = _estado.value.copy(filtro = filtro)
     }
 
+    fun onRestar(articulo: Articulo) {
+        if (articulo.id in _estado.value.restaurando) return
+        if (articulo.cantidad <= 1) {
+            _estado.value = _estado.value.copy(dialogoUltimaUnidad = articulo)
+        } else {
+            restar(articulo.id)
+        }
+    }
+
+    fun confirmarRestarUltima() {
+        val articulo = _estado.value.dialogoUltimaUnidad ?: return
+        _estado.value = _estado.value.copy(dialogoUltimaUnidad = null)
+        restar(articulo.id)
+    }
+
+    fun cancelarRestarUltima() {
+        _estado.value = _estado.value.copy(dialogoUltimaUnidad = null)
+    }
+
+    private fun restar(articuloId: String) {
+        if (articuloId in _estado.value.restaurando) return
+        _estado.value = _estado.value.copy(
+            restaurando = _estado.value.restaurando + articuloId
+        )
+        viewModelScope.launch {
+            try {
+                when (val resultado = repositorio.restarCantidad(articuloId)) {
+                    is ApiResult.Exito -> {
+                        val actualizado = resultado.datos
+                        val actuales = _estado.value.articulos
+                        val nuevos = if (actualizado.cantidad <= 0) {
+                            actuales.filterNot { it.id == articuloId }
+                        } else {
+                            actuales.map { if (it.id == articuloId) actualizado else it }
+                        }
+                        _estado.value = _estado.value.copy(articulos = nuevos)
+                    }
+
+                    is ApiResult.Error -> manejarErrorRestar(resultado.error)
+                }
+            } finally {
+                _estado.value = _estado.value.copy(
+                    restaurando = _estado.value.restaurando - articuloId
+                )
+            }
+        }
+    }
+
+    private fun manejarErrorRestar(error: ApiError) {
+        val mapeado = mapearError(error)
+        when (mapeado.accion) {
+            AccionError.IR_A_LOGIN -> {
+                sessionManager.cerrar()
+                enviarEvento(InventarioEvento.IrALogin)
+            }
+
+            AccionError.IR_A_BIENVENIDA_HOGAR ->
+                enviarEvento(InventarioEvento.IrABienvenidaHogar)
+
+            AccionError.RECARGAR_ARTICULO, AccionError.IR_A_INVENTARIO -> {
+                enviarSnackbar(mapeado.mensaje ?: R.string.error_generico)
+                recargarEnSegundoPlano()
+            }
+
+            else -> enviarSnackbar(mapeado.mensaje ?: R.string.error_generico)
+        }
+    }
+
+    private fun recargarEnSegundoPlano() {
+        if (cargaEnCurso) return
+        cargar()
+    }
+
     private fun cargar() {
         cargaEnCurso = true
         val hoy = LocalDate.now(clock)
@@ -165,17 +238,16 @@ class InventarioViewModel @Inject constructor(
         when (mapeado.accion) {
             AccionError.IR_A_LOGIN -> {
                 sessionManager.cerrar()
-                viewModelScope.launch { _eventos.send(InventarioEvento.IrALogin) }
+                enviarEvento(InventarioEvento.IrALogin)
             }
 
-            AccionError.IR_A_BIENVENIDA_HOGAR -> {
-                viewModelScope.launch { _eventos.send(InventarioEvento.IrABienvenidaHogar) }
-            }
+            AccionError.IR_A_BIENVENIDA_HOGAR ->
+                enviarEvento(InventarioEvento.IrABienvenidaHogar)
 
             else -> {
                 val mensaje = mapeado.mensaje ?: R.string.error_generico
                 if (yaCargado) {
-                    viewModelScope.launch { _eventos.send(InventarioEvento.MostrarSnackbar(mensaje)) }
+                    enviarSnackbar(mensaje)
                 } else {
                     _estado.value = _estado.value.copy(
                         errorCarga = MensajeError.Recurso(mensaje)
@@ -183,5 +255,13 @@ class InventarioViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun enviarSnackbar(@StringRes mensaje: Int) {
+        enviarEvento(InventarioEvento.MostrarSnackbar(mensaje))
+    }
+
+    private fun enviarEvento(evento: InventarioEvento) {
+        viewModelScope.launch { _eventos.send(evento) }
     }
 }
