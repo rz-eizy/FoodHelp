@@ -204,6 +204,67 @@ class DetalleProductoViewModelTest {
     }
 
     @Test
+    fun `eliminar pide confirmacion y al confirmar vuelve a inventario`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val original = articulo("a1", dias = 2, cantidad = 2)
+        val repositorio = RepositorioFalso(
+            resultadoObtener = ApiResult.Exito(original),
+            resultadoEliminar = ApiResult.Exito(Unit)
+        )
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alEntrar("a1")
+        runCurrent()
+
+        viewModel.onEliminarClick()
+        assertTrue(viewModel.estado.value.dialogoEliminar)
+        assertEquals(0, repositorio.llamadasEliminar)
+
+        viewModel.cancelarEliminar()
+        assertFalse(viewModel.estado.value.dialogoEliminar)
+        assertEquals(0, repositorio.llamadasEliminar)
+
+        viewModel.onEliminarClick()
+        viewModel.confirmarEliminar()
+        runCurrent()
+
+        assertEquals(1, repositorio.llamadasEliminar)
+        assertFalse(viewModel.estado.value.dialogoEliminar)
+        assertFalse(viewModel.estado.value.eliminando)
+        assertNull(viewModel.estado.value.articulo)
+        assertEquals(
+            DetalleProductoEvento.VolverAInventario,
+            viewModel.eventos.first()
+        )
+    }
+
+    @Test
+    fun `eliminar un producto ya eliminado avisa y vuelve a inventario`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val original = articulo("a1", dias = 2, cantidad = 2)
+        val repositorio = RepositorioFalso(
+            resultadoObtener = ApiResult.Exito(original),
+            resultadoEliminar = error(CodigoError.ARTICULO_NO_ENCONTRADO, statusCode = 404)
+        )
+        val viewModel = crearViewModel(repositorio)
+        viewModel.alEntrar("a1")
+        runCurrent()
+
+        viewModel.onEliminarClick()
+        viewModel.confirmarEliminar()
+        runCurrent()
+
+        assertEquals(
+            DetalleProductoEvento.MostrarSnackbar(R.string.error_articulo_no_encontrado),
+            viewModel.eventos.first()
+        )
+        assertEquals(
+            DetalleProductoEvento.VolverAInventario,
+            viewModel.eventos.first()
+        )
+        assertFalse(viewModel.estado.value.eliminando)
+    }
+
+    @Test
     fun `sin hogar lleva a bienvenida y no autenticado a login`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val repositorioSinHogar = RepositorioFalso(
@@ -267,12 +328,15 @@ class DetalleProductoViewModelTest {
 
     private class RepositorioFalso(
         var resultadoObtener: ApiResult<Articulo> = error(CodigoError.ERROR_INTERNO),
-        var resultadoRestar: ApiResult<Articulo>? = null
+        var resultadoRestar: ApiResult<Articulo>? = null,
+        var resultadoEliminar: ApiResult<Unit>? = null
     ) : InventarioRepositorio {
         override val revision: StateFlow<Int> = MutableStateFlow(0)
         var llamadasObtener = 0
             private set
         var llamadasRestar = 0
+            private set
+        var llamadasEliminar = 0
             private set
         var ultimoIdConsultado: String? = null
             private set
@@ -309,6 +373,11 @@ class DetalleProductoViewModelTest {
             articuloId: String,
             cambios: CambiosArticulo
         ): ApiResult<Articulo> = error(CodigoError.ERROR_INTERNO)
+
+        override suspend fun eliminarArticulo(articuloId: String): ApiResult<Unit> {
+            llamadasEliminar++
+            return resultadoEliminar ?: error(CodigoError.ERROR_INTERNO)
+        }
     }
 }
 

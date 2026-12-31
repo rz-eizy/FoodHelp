@@ -34,6 +34,8 @@ interface InventarioRepositorio {
         articuloId: String,
         cambios: CambiosArticulo
     ): ApiResult<Articulo>
+
+    suspend fun eliminarArticulo(articuloId: String): ApiResult<Unit>
 }
 
 class InventarioRepositorioImpl @Inject constructor(
@@ -125,6 +127,19 @@ class InventarioRepositorioImpl @Inject constructor(
         is ApiResult.Exito -> {
             notificarCambio()
             ApiResult.Exito(resultado.datos.aDominio())
+        }
+
+        is ApiResult.Error -> resultado
+    }
+
+    override suspend fun eliminarArticulo(articuloId: String): ApiResult<Unit> = when (
+        val resultado = safeApiCall(errorParser) {
+            api.eliminarArticulo(articuloId)
+        }
+    ) {
+        is ApiResult.Exito -> {
+            notificarCambio()
+            ApiResult.Exito(Unit)
         }
 
         is ApiResult.Error -> resultado

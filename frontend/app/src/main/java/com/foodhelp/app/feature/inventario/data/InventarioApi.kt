@@ -1,6 +1,7 @@
 package com.foodhelp.app.feature.inventario.data
 
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -25,6 +26,9 @@ interface InventarioApi {
         @Path("articuloId") articuloId: String,
         @Body request: ActualizarArticuloRequestDto
     ): ArticuloDto
+
+    @DELETE("api/inventario/{articuloId}")
+    suspend fun eliminarArticulo(@Path("articuloId") articuloId: String)
 
     @PATCH("api/inventario/{articuloId}/restar")
     suspend fun restarCantidad(

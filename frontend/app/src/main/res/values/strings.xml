@@ -103,6 +103,9 @@
     <string name="detalle_cantidad_restar">Cantidad a restar</string>
     <string name="detalle_restar">Restar %1$d</string>
     <string name="detalle_editar">Editar</string>
+    <string name="detalle_eliminar">Eliminar</string>
+    <string name="detalle_eliminar_titulo">Eliminar producto</string>
+    <string name="detalle_eliminar_confirmacion">¿Eliminar %1$s? No se puede deshacer.</string>
     <string name="detalle_error_cantidad">Ingresa una cantidad entre 1 y las unidades disponibles.</string>
 
     <string name="editar_descartar_titulo">Cambios sin guardar</string>

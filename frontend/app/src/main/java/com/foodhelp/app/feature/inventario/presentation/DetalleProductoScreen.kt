@@ -46,6 +46,9 @@ data class DetalleProductoAcciones(
     val onConfirmarRestarTodo: () -> Unit = {},
     val onCancelarRestarTodo: () -> Unit = {},
     val onEditar: () -> Unit = {},
+    val onEliminarClick: () -> Unit = {},
+    val onConfirmarEliminar: () -> Unit = {},
+    val onCancelarEliminar: () -> Unit = {},
     val onReintentar: () -> Unit = {}
 )
 
@@ -84,6 +87,9 @@ fun DetalleProductoRoute(
             onConfirmarRestarTodo = viewModel::confirmarRestarTodo,
             onCancelarRestarTodo = viewModel::cancelarRestarTodo,
             onEditar = { onIrAEditar(articuloId) },
+            onEliminarClick = viewModel::onEliminarClick,
+            onConfirmarEliminar = viewModel::confirmarEliminar,
+            onCancelarEliminar = viewModel::cancelarEliminar,
             onReintentar = viewModel::reintentar
         )
     )
@@ -120,6 +126,7 @@ fun DetalleProductoScreen(
             )
         }
     }
+    val articuloActual = estado.articulo
     if (estado.dialogoRestarTodo) {
         val articulo = estado.articulo
         if (articulo != null) {
@@ -151,6 +158,41 @@ fun DetalleProductoScreen(
                 }
             )
         }
+    }
+    if (estado.dialogoEliminar && articuloActual != null) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!estado.eliminando) acciones.onCancelarEliminar()
+            },
+            title = { Text(text = stringResource(R.string.detalle_eliminar_titulo)) },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.detalle_eliminar_confirmacion,
+                        articuloActual.nombre
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = acciones.onConfirmarEliminar,
+                    enabled = !estado.eliminando
+                ) {
+                    Text(
+                        text = stringResource(R.string.detalle_eliminar),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = acciones.onCancelarEliminar,
+                    enabled = !estado.eliminando
+                ) {
+                    Text(text = stringResource(R.string.inventario_cancelar))
+                }
+            }
+        )
     }
 }
 
@@ -241,11 +283,21 @@ private fun ContenidoDetalle(
         )
         OutlinedButton(
             onClick = acciones.onEditar,
-            enabled = !estado.restarEnCurso,
+            enabled = !estado.restarEnCurso && !estado.eliminando,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(text = stringResource(R.string.detalle_editar))
+        }
+        TextButton(
+            onClick = acciones.onEliminarClick,
+            enabled = !estado.restarEnCurso && !estado.eliminando,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = stringResource(R.string.detalle_eliminar),
+                color = MaterialTheme.colorScheme.error
+            )
         }
     }
 }

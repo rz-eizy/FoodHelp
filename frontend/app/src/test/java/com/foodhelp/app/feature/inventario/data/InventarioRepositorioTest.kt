@@ -271,6 +271,35 @@ class InventarioRepositorioTest {
     }
 
     @Test
+    fun `eliminarArticulo llama al endpoint y sube la revision`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        val resultado = repositorio.eliminarArticulo("a1")
+
+        assertEquals(ApiResult.Exito(Unit), resultado)
+        assertEquals(1, repositorio.revision.value)
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/inventario/a1", request.path)
+    }
+
+    @Test
+    fun `eliminarArticulo propaga el 404 sin subir la revision`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(404)
+                .setBody("""{"error":"No existe","codigo":"ARTICULO_NO_ENCONTRADO"}""")
+        )
+
+        val resultado = repositorio.eliminarArticulo("a1")
+
+        assertEquals(
+            CodigoError.ARTICULO_NO_ENCONTRADO,
+            (resultado as ApiResult.Error).error.codigo
+        )
+        assertEquals(0, repositorio.revision.value)
+    }
+
+    @Test
     fun `restarCantidad envia la cantidad y sube la revision`() = runTest {
         server.enqueue(
             MockResponse().setResponseCode(200).setBody(

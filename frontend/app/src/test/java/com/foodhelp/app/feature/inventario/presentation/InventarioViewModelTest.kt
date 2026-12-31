@@ -777,6 +777,9 @@ class InventarioViewModelTest {
             articuloId: String,
             cambios: CambiosArticulo
         ): ApiResult<Articulo> = error(CodigoError.ERROR_INTERNO)
+
+        override suspend fun eliminarArticulo(articuloId: String): ApiResult<Unit> =
+            error(CodigoError.ERROR_INTERNO)
     }
 }
 

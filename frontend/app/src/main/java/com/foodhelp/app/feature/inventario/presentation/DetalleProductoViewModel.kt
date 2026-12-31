@@ -35,7 +35,9 @@ data class DetalleProductoUiState(
     val errorCantidad: MensajeError? = null,
     val errorCarga: MensajeError? = null,
     val restarEnCurso: Boolean = false,
-    val dialogoRestarTodo: Boolean = false
+    val dialogoRestarTodo: Boolean = false,
+    val dialogoEliminar: Boolean = false,
+    val eliminando: Boolean = false
 ) {
     val dias: Int?
         get() = articulo?.let { diasHasta(it.fechaVencimiento, hoy) }
@@ -116,6 +118,44 @@ class DetalleProductoViewModel @Inject constructor(
 
     fun cancelarRestarTodo() {
         _estado.value = _estado.value.copy(dialogoRestarTodo = false)
+    }
+
+    fun onEliminarClick() {
+        val actual = _estado.value
+        if (actual.eliminando || actual.restarEnCurso || actual.articulo == null) return
+        _estado.value = actual.copy(dialogoEliminar = true)
+    }
+
+    fun cancelarEliminar() {
+        if (_estado.value.eliminando) return
+        _estado.value = _estado.value.copy(dialogoEliminar = false)
+    }
+
+    fun confirmarEliminar() {
+        val actual = _estado.value
+        val articulo = actual.articulo ?: return
+        if (actual.eliminando) return
+        _estado.value = actual.copy(eliminando = true)
+        viewModelScope.launch {
+            try {
+                when (val resultado = repositorio.eliminarArticulo(articulo.id)) {
+                    is ApiResult.Exito -> {
+                        _estado.value = _estado.value.copy(
+                            articulo = null,
+                            dialogoEliminar = false
+                        )
+                        enviarEvento(DetalleProductoEvento.VolverAInventario)
+                    }
+
+                    is ApiResult.Error -> {
+                        _estado.value = _estado.value.copy(dialogoEliminar = false)
+                        manejarErrorAccion(resultado.error)
+                    }
+                }
+            } finally {
+                _estado.value = _estado.value.copy(eliminando = false)
+            }
+        }
     }
 
     private fun restar(articuloId: String, cantidad: Int) {
