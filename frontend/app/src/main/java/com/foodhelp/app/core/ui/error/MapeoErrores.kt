@@ -10,6 +10,8 @@ enum class AccionError {
     IR_A_LOGIN,
     IR_A_BIENVENIDA_HOGAR,
     RECARGAR_PERFIL_E_IR_A_INVENTARIO,
+    IR_A_INVENTARIO,
+    RECARGAR_ARTICULO,
     SNACKBAR,
     ERROR_FORMULARIO,
     CAMPOS,
@@ -48,6 +50,22 @@ fun mapearError(error: ApiError): ErrorMapeado = when (error.codigo) {
     CodigoError.VALIDACION -> ErrorMapeado(
         mensaje = R.string.error_generico,
         accion = AccionError.CAMPOS
+    )
+
+    CodigoError.FECHA_VENCIMIENTO_PASADA -> ErrorMapeado(
+        mensaje = R.string.error_fecha_vencimiento_pasada,
+        accion = AccionError.CAMPOS,
+        campo = "fechaVencimiento"
+    )
+
+    CodigoError.CANTIDAD_INSUFICIENTE -> ErrorMapeado(
+        mensaje = R.string.error_cantidad_insuficiente,
+        accion = AccionError.RECARGAR_ARTICULO
+    )
+
+    CodigoError.ARTICULO_NO_ENCONTRADO -> ErrorMapeado(
+        mensaje = R.string.error_articulo_no_encontrado,
+        accion = AccionError.IR_A_INVENTARIO
     )
 
     CodigoError.DEMASIADOS_INTENTOS -> ErrorMapeado(

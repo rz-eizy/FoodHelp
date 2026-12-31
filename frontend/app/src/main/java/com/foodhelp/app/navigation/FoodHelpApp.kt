@@ -34,6 +34,7 @@ import com.foodhelp.app.feature.hogar.presentation.BienvenidaHogarScreen
 import com.foodhelp.app.feature.hogar.presentation.CodigoCreadoRoute
 import com.foodhelp.app.feature.hogar.presentation.CrearHogarRoute
 import com.foodhelp.app.feature.hogar.presentation.UnirseHogarRoute
+import com.foodhelp.app.feature.inventario.presentation.InventarioRoute
 import kotlinx.coroutines.launch
 
 @Composable
@@ -183,7 +184,16 @@ fun FoodHelpApp(
                 )
             }
             composable<Ruta.Inventario> {
-                PantallaProvisional(titulo = stringResource(R.string.pestana_inventario))
+                InventarioRoute(
+                    onIrADetalle = { articuloId ->
+                        navController.navigate(Ruta.DetalleProducto(articuloId)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onIrALogin = { irALogin(sesionExpirada = true) },
+                    onIrABienvenidaHogar = { irABienvenidaHogar() },
+                    onSnackbar = mostrarSnackbar
+                )
             }
             composable<Ruta.DetalleProducto> {
                 PantallaProvisional(titulo = stringResource(R.string.pantalla_detalle_producto))

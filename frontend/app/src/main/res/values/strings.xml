@@ -42,6 +42,56 @@
     <string name="error_correo_ya_registrado">Ese correo ya tiene una cuenta.</string>
     <string name="error_contrasena_incorrecta">La contraseña no es correcta.</string>
     <string name="error_demasiados_intentos">Fueron demasiados intentos. Espera un momento y prueba de nuevo.</string>
+    <string name="error_fecha_vencimiento_pasada">La fecha no puede ser anterior a hoy.</string>
+    <string name="error_cantidad_insuficiente">Ya no queda esa cantidad.</string>
+    <string name="error_articulo_no_encontrado">Ese producto ya no está.</string>
+
+    <string name="categoria_lacteos">Lácteos</string>
+    <string name="categoria_carnes">Carnes</string>
+    <string name="categoria_vegetales">Vegetales</string>
+    <string name="categoria_frutas">Frutas</string>
+    <string name="categoria_bebidas">Bebidas</string>
+    <string name="categoria_panaderia">Panadería</string>
+    <string name="categoria_despensa">Despensa</string>
+    <string name="categoria_congelados">Congelados</string>
+    <string name="categoria_otros">Otros</string>
+
+    <string name="inventario_filtro_todos">Todos (%1$d)</string>
+    <string name="inventario_filtro_vencidos">Vencidos (%1$d)</string>
+    <string name="inventario_filtro_proximos">Próx. 10 días (%1$d)</string>
+    <string name="inventario_filtro_mas_adelante">Más adelante (%1$d)</string>
+    <string name="inventario_seccion_vencidos">Vencidos</string>
+    <string name="inventario_seccion_proximos">Próximos 10 días</string>
+    <string name="inventario_seccion_mas_adelante">Más adelante</string>
+    <string name="inventario_vacio">Tu despensa está vacía. Agrega lo primero que tengas a mano.</string>
+    <string name="inventario_nada_por_vencer">Nada por vencer. ¡Buena!</string>
+    <string name="inventario_sin_mas_adelante">No hay productos más adelante.</string>
+    <string name="inventario_agregar">Agregar</string>
+    <string name="inventario_ultima_unidad">Es la última unidad. ¿Sacar %1$s del inventario?</string>
+    <string name="inventario_cancelar">Cancelar</string>
+    <string name="inventario_sacar">Sacar</string>
+
+    <string name="agregar_titulo">Agregar producto</string>
+    <string name="agregar_nombre">Nombre</string>
+    <string name="agregar_cantidad">Cantidad</string>
+    <string name="agregar_vencimiento">Vencimiento</string>
+    <string name="agregar_fecha_hoy">Hoy</string>
+    <string name="agregar_fecha_tres_dias">+3 días</string>
+    <string name="agregar_fecha_semana">+1 semana</string>
+    <string name="agregar_fecha_mes">+1 mes</string>
+    <string name="agregar_fecha_elegir">Elegir fecha</string>
+    <string name="agregar_selector_fecha">Elegir fecha</string>
+    <string name="agregar_aceptar">Aceptar</string>
+    <string name="agregar_fecha_seleccionada">Vence el %1$s</string>
+    <string name="agregar_mas_opciones">Más opciones</string>
+    <string name="agregar_categoria">Categoría</string>
+    <string name="agregar_nombre_ingles">Nombre en inglés</string>
+    <string name="agregar_guardar">Guardar</string>
+    <string name="agregar_guardar_y_agregar_otro">Guardar y agregar otro</string>
+    <string name="agregar_error_nombre_obligatorio">El nombre es obligatorio</string>
+    <string name="agregar_error_nombre_max">El nombre no puede superar 120 caracteres</string>
+    <string name="agregar_error_cantidad_invalida">Ingresa una cantidad mayor o igual a 1</string>
+    <string name="agregar_error_nombre_ingles_max">El nombre en inglés no puede superar 120 caracteres</string>
 
     <string name="login_correo">Correo electrónico</string>
     <string name="login_contrasena">Contraseña</string>

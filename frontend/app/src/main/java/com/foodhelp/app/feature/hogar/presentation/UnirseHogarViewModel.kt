@@ -117,7 +117,8 @@ class UnirseHogarViewModel @Inject constructor(
             AccionError.RECARGAR_PERFIL_E_IR_A_INVENTARIO -> recargarPerfilYIrAInventario()
 
             AccionError.ERROR_FORMULARIO, AccionError.REINTENTAR,
-            AccionError.IR_A_BIENVENIDA_HOGAR ->
+            AccionError.IR_A_BIENVENIDA_HOGAR, AccionError.IR_A_INVENTARIO,
+            AccionError.RECARGAR_ARTICULO ->
                 _estado.value = _estado.value.copy(
                     errorGeneral = mapeado.mensaje?.let(MensajeError::Recurso)
                         ?: MensajeError.Recurso(R.string.error_generico)
