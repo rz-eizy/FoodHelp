@@ -114,6 +114,16 @@
     <string name="editar_descartar">Descartar</string>
     <string name="editar_seguir_editando">Seguir editando</string>
 
+    <string name="alertas_filtro_todas">Todas</string>
+    <string name="alertas_filtro_no_leidas">No leídas (%1$d)</string>
+    <string name="alertas_filtro_leidas">Leídas</string>
+    <string name="alertas_marcar_todas">Marcar todas</string>
+    <string name="alertas_marcar_leida">Marcar leída</string>
+    <string name="alertas_aviso">Las alertas desaparecen cuando el producto se acaba, se elimina o su fecha pasa de 10 días.</string>
+    <string name="alertas_vacio_todas">No hay alertas por ahora.</string>
+    <string name="alertas_vacio_no_leidas">No tienes alertas sin leer.</string>
+    <string name="alertas_vacio_leidas">No hay alertas leídas.</string>
+
     <string name="login_correo">Correo electrónico</string>
     <string name="login_contrasena">Contraseña</string>
     <string name="login_entrar">Entrar</string>

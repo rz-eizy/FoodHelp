@@ -27,6 +27,7 @@ import com.foodhelp.app.core.session.SessionManager
 import com.foodhelp.app.core.ui.component.DestinoPrincipal
 import com.foodhelp.app.core.ui.component.FoodBottomBar
 import com.foodhelp.app.core.ui.component.FoodTopBar
+import com.foodhelp.app.feature.alertas.presentation.AlertasRoute
 import com.foodhelp.app.feature.apertura.presentation.AperturaRoute
 import com.foodhelp.app.feature.auth.presentation.LoginRoute
 import com.foodhelp.app.feature.auth.presentation.RegistroRoute
@@ -232,7 +233,16 @@ fun FoodHelpApp(
                 }
             }
             composable<Ruta.Alertas> {
-                PantallaProvisional(titulo = stringResource(R.string.pantalla_alertas))
+                AlertasRoute(
+                    onIrADetalle = { articuloId ->
+                        navController.navigate(Ruta.DetalleProducto(articuloId)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onIrALogin = { irALogin(sesionExpirada = true) },
+                    onIrABienvenidaHogar = { irABienvenidaHogar() },
+                    onSnackbar = mostrarSnackbar
+                )
             }
             composable<Ruta.MiHogar> {
                 PantallaProvisional(titulo = stringResource(R.string.pantalla_mi_hogar))
