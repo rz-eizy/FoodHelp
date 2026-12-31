@@ -355,7 +355,8 @@ class InventarioViewModel @Inject constructor(
 
             AccionError.ERROR_FORMULARIO, AccionError.REINTENTAR,
             AccionError.RECARGAR_PERFIL_E_IR_A_INVENTARIO, AccionError.IR_A_INVENTARIO,
-            AccionError.RECARGAR_ARTICULO, AccionError.BLOQUEAR_ENVIO ->
+            AccionError.RECARGAR_ARTICULO, AccionError.RECARGAR_ALERTAS,
+            AccionError.BLOQUEAR_ENVIO ->
                 actualizarAgregar {
                     copy(
                         errorGeneral = MensajeError.Recurso(

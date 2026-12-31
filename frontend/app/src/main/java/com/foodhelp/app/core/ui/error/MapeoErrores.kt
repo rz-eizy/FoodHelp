@@ -12,6 +12,7 @@ enum class AccionError {
     RECARGAR_PERFIL_E_IR_A_INVENTARIO,
     IR_A_INVENTARIO,
     RECARGAR_ARTICULO,
+    RECARGAR_ALERTAS,
     SNACKBAR,
     ERROR_FORMULARIO,
     CAMPOS,
@@ -66,6 +67,11 @@ fun mapearError(error: ApiError): ErrorMapeado = when (error.codigo) {
     CodigoError.ARTICULO_NO_ENCONTRADO -> ErrorMapeado(
         mensaje = R.string.error_articulo_no_encontrado,
         accion = AccionError.IR_A_INVENTARIO
+    )
+
+    CodigoError.ALERTA_NO_ENCONTRADA -> ErrorMapeado(
+        mensaje = R.string.error_alerta_no_encontrada,
+        accion = AccionError.RECARGAR_ALERTAS
     )
 
     CodigoError.DEMASIADOS_INTENTOS -> ErrorMapeado(

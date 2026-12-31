@@ -133,7 +133,7 @@ class RegistroViewModel @Inject constructor(
 
             AccionError.IR_A_LOGIN, AccionError.IR_A_BIENVENIDA_HOGAR,
             AccionError.RECARGAR_PERFIL_E_IR_A_INVENTARIO, AccionError.IR_A_INVENTARIO,
-            AccionError.RECARGAR_ARTICULO ->
+            AccionError.RECARGAR_ARTICULO, AccionError.RECARGAR_ALERTAS ->
                 _estado.value = _estado.value.copy(
                     errorGeneral = MensajeError.Recurso(R.string.error_generico)
                 )

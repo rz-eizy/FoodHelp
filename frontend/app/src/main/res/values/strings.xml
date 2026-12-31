@@ -45,6 +45,7 @@
     <string name="error_fecha_vencimiento_pasada">La fecha no puede ser anterior a hoy.</string>
     <string name="error_cantidad_insuficiente">Ya no queda esa cantidad.</string>
     <string name="error_articulo_no_encontrado">Ese producto ya no está.</string>
+    <string name="error_alerta_no_encontrada">Esa alerta ya no existe.</string>
 
     <string name="categoria_lacteos">Lácteos</string>
     <string name="categoria_carnes">Carnes</string>
