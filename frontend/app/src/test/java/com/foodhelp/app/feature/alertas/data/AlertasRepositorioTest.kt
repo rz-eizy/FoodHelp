@@ -241,6 +241,19 @@ class AlertasRepositorioTest {
     }
 
     @Test
+    fun `limpiarDatosHogar deja el contador en cero`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody("""{"noLeidas": 3}""")
+        )
+        repositorio.actualizarContador()
+        assertEquals(3, repositorio.noLeidas.value)
+
+        repositorio.limpiarDatosHogar()
+
+        assertEquals(0, repositorio.noLeidas.value)
+    }
+
+    @Test
     fun `marcarTodasLeidas propaga el error y conserva el contador`() = runTest {
         server.enqueue(
             MockResponse().setResponseCode(200).setBody("""{"noLeidas": 3}""")

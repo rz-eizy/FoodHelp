@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -19,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +51,10 @@ data class MiHogarAcciones(
     val onReintentar: () -> Unit = {},
     val onCompartir: (String) -> Unit = {},
     val onCopiar: (String) -> Unit = {},
-    val onExpulsar: (MiembroHogar) -> Unit = {}
+    val onExpulsar: (MiembroHogar) -> Unit = {},
+    val onPedirSalir: () -> Unit = {},
+    val onCerrarDialogoSalida: () -> Unit = {},
+    val onConfirmarSalir: () -> Unit = {}
 )
 
 @Composable
@@ -81,7 +87,10 @@ fun MiHogarRoute(
             onReintentar = viewModel::reintentar,
             onCompartir = { codigo -> compartirCodigo(context, codigo) },
             onCopiar = { codigo -> copiarCodigo(context, codigo) },
-            onExpulsar = viewModel::expulsar
+            onExpulsar = viewModel::expulsar,
+            onPedirSalir = viewModel::pedirSalir,
+            onCerrarDialogoSalida = viewModel::cerrarDialogoSalida,
+            onConfirmarSalir = viewModel::confirmarSalir
         )
     )
 }
@@ -129,6 +138,27 @@ fun MiHogarScreen(
                         puedeExpulsar = hogar.esPropietario,
                         expulsandoId = estado.expulsandoId,
                         onExpulsar = acciones.onExpulsar
+                    )
+                    OutlinedButton(
+                        onClick = acciones.onPedirSalir,
+                        enabled = !estado.saliendo,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.mi_hogar_salir),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                estado.dialogoSalida?.let { tipo ->
+                    DialogoSalirHogar(
+                        tipo = tipo,
+                        saliendo = estado.saliendo,
+                        onCerrar = acciones.onCerrarDialogoSalida,
+                        onConfirmar = acciones.onConfirmarSalir
                     )
                 }
             }
@@ -280,6 +310,41 @@ private fun FilaIntegrante(
             }
         }
     }
+}
+
+@Composable
+private fun DialogoSalirHogar(
+    tipo: TipoSalidaHogar,
+    saliendo: Boolean,
+    onCerrar: () -> Unit,
+    onConfirmar: () -> Unit
+) {
+    val mensaje = when (tipo) {
+        TipoSalidaHogar.ULTIMO -> R.string.mi_hogar_salir_mensaje_ultimo
+        TipoSalidaHogar.PROPIETARIO -> R.string.mi_hogar_salir_mensaje_propietario
+        TipoSalidaHogar.INTEGRANTE -> R.string.mi_hogar_salir_mensaje_integrante
+    }
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text(text = stringResource(R.string.mi_hogar_salir_titulo)) },
+        text = { Text(text = stringResource(mensaje)) },
+        confirmButton = {
+            Button(
+                onClick = onConfirmar,
+                enabled = !saliendo
+            ) {
+                Text(text = stringResource(R.string.mi_hogar_salir_confirmar))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onCerrar,
+                enabled = !saliendo
+            ) {
+                Text(text = stringResource(R.string.mi_hogar_cancelar))
+            }
+        }
+    )
 }
 
 private fun hogarPreview() = Hogar(

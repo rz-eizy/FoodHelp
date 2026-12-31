@@ -5,6 +5,7 @@ import com.foodhelp.app.core.network.ApiError
 import com.foodhelp.app.core.network.ApiResult
 import com.foodhelp.app.core.network.CodigoError
 import com.foodhelp.app.core.session.SessionManager
+import com.foodhelp.app.core.session.SessionManager.Estado
 import com.foodhelp.app.core.session.TokenStore
 import com.foodhelp.app.feature.cuenta.data.PerfilRepositorio
 import com.foodhelp.app.feature.cuenta.domain.HogarResumen
@@ -13,6 +14,7 @@ import com.foodhelp.app.feature.hogar.data.HogarRepositorio
 import com.foodhelp.app.feature.hogar.data.LimpiadorDatosHogar
 import com.foodhelp.app.feature.hogar.domain.Hogar
 import com.foodhelp.app.feature.hogar.domain.MiembroHogar
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,6 +62,28 @@ class MiHogarViewModelTest {
         val perfiles = PerfilRepositorioFalso(sinHogar = true)
         val limpiador = LimpiadorFalso()
         val viewModel = crearViewModel(perfiles = perfiles, limpiador = limpiador)
+
+        viewModel.alVolver()
+        runCurrent()
+
+        assertEquals(1, limpiador.llamadas)
+        assertEquals(MiHogarEvento.IrABienvenidaHogar, viewModel.eventos.first())
+    }
+
+    @Test
+    fun `hogar no encontrado al cargar limpia los datos y va a bienvenida`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val limpiador = LimpiadorFalso()
+        val hogares = HogarRepositorioFalso(
+            resultadoObtener = ApiResult.Error(
+                ApiError(
+                    statusCode = 404,
+                    codigo = CodigoError.HOGAR_NO_ENCONTRADO,
+                    mensaje = "error"
+                )
+            )
+        )
+        val viewModel = crearViewModel(hogares = hogares, limpiador = limpiador)
 
         viewModel.alVolver()
         runCurrent()
@@ -130,6 +154,150 @@ class MiHogarViewModelTest {
         assertNull(viewModel.estado.value.expulsandoId)
     }
 
+    @Test
+    fun `dialogo de salida para integrante`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val hogares =
+            HogarRepositorioFalso(resultadoObtener = exito(hogarDePrueba(esPropietario = false)))
+        val viewModel = crearViewModel(hogares = hogares)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.pedirSalir()
+
+        assertEquals(TipoSalidaHogar.INTEGRANTE, viewModel.estado.value.dialogoSalida)
+        viewModel.cerrarDialogoSalida()
+        assertNull(viewModel.estado.value.dialogoSalida)
+    }
+
+    @Test
+    fun `dialogo de salida para propietario`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val viewModel = crearViewModel()
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.pedirSalir()
+
+        assertEquals(TipoSalidaHogar.PROPIETARIO, viewModel.estado.value.dialogoSalida)
+    }
+
+    @Test
+    fun `dialogo de salida para ultimo integrante`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val hogar = hogarDePrueba().copy(usuarios = listOf(hogarDePrueba().usuarios.first()))
+        val hogares = HogarRepositorioFalso(resultadoObtener = exito(hogar))
+        val viewModel = crearViewModel(hogares = hogares)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.pedirSalir()
+
+        assertEquals(TipoSalidaHogar.ULTIMO, viewModel.estado.value.dialogoSalida)
+    }
+
+    @Test
+    fun `salir del hogar limpia los datos y va a bienvenida`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val hogares = HogarRepositorioFalso()
+        val limpiador = LimpiadorFalso()
+        val viewModel = crearViewModel(hogares = hogares, limpiador = limpiador)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.pedirSalir()
+        viewModel.confirmarSalir()
+        runCurrent()
+
+        assertEquals(1, hogares.llamadasSalir)
+        assertEquals(1, limpiador.llamadas)
+        assertEquals(MiHogarEvento.IrABienvenidaHogar, viewModel.eventos.first())
+        assertFalse(viewModel.estado.value.saliendo)
+    }
+
+    @Test
+    fun `salir con SIN_HOGAR 409 limpia los datos y va a bienvenida sin cerrar sesion`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val limpiador = LimpiadorFalso()
+        val sesion = crearSesion()
+        val hogares = HogarRepositorioFalso(
+            resultadoSalir = error(CodigoError.SIN_HOGAR, statusCode = 409)
+        )
+        val viewModel = crearViewModel(hogares = hogares, limpiador = limpiador, sesion = sesion)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.confirmarSalir()
+        runCurrent()
+
+        assertEquals(1, limpiador.llamadas)
+        assertEquals(MiHogarEvento.IrABienvenidaHogar, viewModel.eventos.first())
+        assertEquals(Estado.ConSesion, sesion.estado.value)
+    }
+
+    @Test
+    fun `salir con conflicto muestra aviso sin limpiar datos`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val limpiador = LimpiadorFalso()
+        val hogares = HogarRepositorioFalso(
+            resultadoSalir = error(CodigoError.CONFLICTO, statusCode = 409)
+        )
+        val viewModel = crearViewModel(hogares = hogares, limpiador = limpiador)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.confirmarSalir()
+        runCurrent()
+
+        assertEquals(0, limpiador.llamadas)
+        assertEquals(
+            MiHogarEvento.MostrarSnackbar(R.string.error_conflicto),
+            viewModel.eventos.first()
+        )
+        assertFalse(viewModel.estado.value.saliendo)
+    }
+
+    @Test
+    fun `salir bloquea el doble envio`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val pendiente = CompletableDeferred<ApiResult<Unit>>()
+        val hogares = HogarRepositorioFalso(deferredSalir = pendiente)
+        val limpiador = LimpiadorFalso()
+        val viewModel = crearViewModel(hogares = hogares, limpiador = limpiador)
+        viewModel.alVolver()
+        runCurrent()
+
+        viewModel.confirmarSalir()
+        viewModel.confirmarSalir()
+
+        assertEquals(1, hogares.llamadasSalir)
+        assertTrue(viewModel.estado.value.saliendo)
+        pendiente.complete(ApiResult.Exito(Unit))
+        runCurrent()
+
+        assertEquals(1, limpiador.llamadas)
+        assertEquals(MiHogarEvento.IrABienvenidaHogar, viewModel.eventos.first())
+    }
+
+    @Test
+    fun `expulsar con SIN_HOGAR 409 limpia los datos y va a bienvenida`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val limpiador = LimpiadorFalso()
+        val hogares = HogarRepositorioFalso(
+            resultadoExpulsar = error(CodigoError.SIN_HOGAR, statusCode = 409)
+        )
+        val viewModel = crearViewModel(hogares = hogares, limpiador = limpiador)
+        viewModel.alVolver()
+        runCurrent()
+
+        val integrante = viewModel.estado.value.hogar!!.usuarios.first { !it.esPropietario }
+        viewModel.expulsar(integrante)
+        runCurrent()
+
+        assertEquals(1, limpiador.llamadas)
+        assertEquals(MiHogarEvento.IrABienvenidaHogar, viewModel.eventos.first())
+    }
+
     private suspend fun crearSesion(): SessionManager {
         val scope = CoroutineScope(UnconfinedTestDispatcher())
         val store = object : TokenStore {
@@ -192,7 +360,9 @@ class MiHogarViewModelTest {
 
     private class HogarRepositorioFalso(
         private val resultadoObtener: ApiResult<Hogar> = exito(hogarDePrueba()),
-        private val resultadoExpulsar: ApiResult<Unit> = ApiResult.Exito(Unit)
+        private val resultadoExpulsar: ApiResult<Unit> = ApiResult.Exito(Unit),
+        private val resultadoSalir: ApiResult<Unit> = ApiResult.Exito(Unit),
+        private val deferredSalir: CompletableDeferred<ApiResult<Unit>>? = null
     ) : HogarRepositorio {
         var llamadasObtener = 0
             private set
@@ -201,6 +371,8 @@ class MiHogarViewModelTest {
         var llamadasExpulsar = 0
             private set
         var ultimoExpulsado: String? = null
+            private set
+        var llamadasSalir = 0
             private set
 
         override suspend fun crearHogar(nombre: String): ApiResult<Hogar> =
@@ -221,8 +393,10 @@ class MiHogarViewModelTest {
             return resultadoExpulsar
         }
 
-        override suspend fun salirDelHogar(): ApiResult<Unit> =
-            throw IllegalStateException("No usado en MiHogarViewModel")
+        override suspend fun salirDelHogar(): ApiResult<Unit> {
+            llamadasSalir++
+            return deferredSalir?.await() ?: resultadoSalir
+        }
     }
 
     companion object {

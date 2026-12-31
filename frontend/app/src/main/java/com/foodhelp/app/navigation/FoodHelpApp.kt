@@ -35,6 +35,7 @@ import com.foodhelp.app.feature.apertura.presentation.AperturaRoute
 import com.foodhelp.app.feature.auth.presentation.LoginRoute
 import com.foodhelp.app.feature.auth.presentation.RegistroRoute
 import com.foodhelp.app.feature.cuenta.presentation.CuentaRoute
+import com.foodhelp.app.feature.hogar.data.LimpiadorDatosHogar
 import com.foodhelp.app.feature.hogar.presentation.BienvenidaHogarScreen
 import com.foodhelp.app.feature.hogar.presentation.CodigoCreadoRoute
 import com.foodhelp.app.feature.hogar.presentation.CrearHogarRoute
@@ -49,6 +50,7 @@ import kotlinx.coroutines.launch
 fun FoodHelpApp(
     eventosGlobales: EventosGlobales,
     sessionManager: SessionManager,
+    limpiadorDatosHogar: LimpiadorDatosHogar,
     navController: NavHostController = rememberNavController()
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -76,6 +78,7 @@ fun FoodHelpApp(
     }
 
     fun irABienvenidaHogar() {
+        limpiadorDatosHogar.limpiar()
         val actual = navController.currentDestination
         if (actual?.hasRoute<Ruta.BienvenidaHogar>() == true) return
         navController.navegarLimpiandoPila(Ruta.BienvenidaHogar)

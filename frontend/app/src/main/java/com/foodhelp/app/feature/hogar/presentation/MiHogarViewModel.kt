@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.foodhelp.app.R
 import com.foodhelp.app.core.network.ApiError
 import com.foodhelp.app.core.network.ApiResult
+import com.foodhelp.app.core.network.CodigoError
 import com.foodhelp.app.core.session.SessionManager
 import com.foodhelp.app.core.ui.error.AccionError
 import com.foodhelp.app.core.ui.error.MensajeError
@@ -25,11 +26,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
+enum class TipoSalidaHogar {
+    INTEGRANTE,
+    PROPIETARIO,
+    ULTIMO
+}
+
 data class MiHogarUiState(
     val cargandoInicial: Boolean = true,
     val hogar: Hogar? = null,
     val errorCarga: MensajeError? = null,
-    val expulsandoId: String? = null
+    val expulsandoId: String? = null,
+    val dialogoSalida: TipoSalidaHogar? = null,
+    val saliendo: Boolean = false
 )
 
 sealed interface MiHogarEvento {
@@ -96,6 +105,40 @@ class MiHogarViewModel @Inject constructor(
         }
     }
 
+    fun pedirSalir() {
+        val actual = _estado.value
+        val hogar = actual.hogar ?: return
+        if (actual.saliendo) return
+        val tipo = when {
+            hogar.usuarios.size <= 1 -> TipoSalidaHogar.ULTIMO
+            hogar.esPropietario -> TipoSalidaHogar.PROPIETARIO
+            else -> TipoSalidaHogar.INTEGRANTE
+        }
+        _estado.value = actual.copy(dialogoSalida = tipo)
+    }
+
+    fun cerrarDialogoSalida() {
+        val actual = _estado.value
+        if (actual.saliendo) return
+        _estado.value = actual.copy(dialogoSalida = null)
+    }
+
+    fun confirmarSalir() {
+        val actual = _estado.value
+        if (actual.saliendo || actual.hogar == null) return
+        _estado.value = actual.copy(saliendo = true, dialogoSalida = null)
+        viewModelScope.launch {
+            try {
+                when (val resultado = hogarRepositorio.salirDelHogar()) {
+                    is ApiResult.Exito -> irABienvenidaHogar()
+                    is ApiResult.Error -> manejarErrorAccion(resultado.error)
+                }
+            } finally {
+                _estado.value = _estado.value.copy(saliendo = false)
+            }
+        }
+    }
+
     private fun cargar() {
         cargaEnCurso = true
         val mostrarEsqueleto = !yaCargado
@@ -145,6 +188,10 @@ class MiHogarViewModel @Inject constructor(
     }
 
     private fun manejarErrorAccion(error: ApiError) {
+        if (error.codigo == CodigoError.HOGAR_NO_ENCONTRADO) {
+            irABienvenidaHogar()
+            return
+        }
         val mapeado = mapearError(error)
         when (mapeado.accion) {
             AccionError.IR_A_LOGIN -> {
@@ -169,6 +216,10 @@ class MiHogarViewModel @Inject constructor(
     }
 
     private fun manejarErrorCarga(error: ApiError) {
+        if (error.codigo == CodigoError.HOGAR_NO_ENCONTRADO) {
+            irABienvenidaHogar()
+            return
+        }
         val mapeado = mapearError(error)
         when (mapeado.accion) {
             AccionError.IR_A_LOGIN -> {
