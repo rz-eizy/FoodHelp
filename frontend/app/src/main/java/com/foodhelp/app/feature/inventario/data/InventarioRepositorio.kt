@@ -17,6 +17,8 @@ interface InventarioRepositorio {
 
     suspend fun obtenerInventario(): ApiResult<List<Articulo>>
 
+    suspend fun obtenerArticulo(articuloId: String): ApiResult<Articulo>
+
     suspend fun crearArticulo(
         nombre: String,
         fechaVencimiento: LocalDate,
@@ -54,6 +56,15 @@ class InventarioRepositorioImpl @Inject constructor(
             }
         }
         return ApiResult.Exito(articulos)
+    }
+
+    override suspend fun obtenerArticulo(articuloId: String): ApiResult<Articulo> = when (
+        val resultado = safeApiCall(errorParser) {
+            api.obtenerArticulo(articuloId)
+        }
+    ) {
+        is ApiResult.Exito -> ApiResult.Exito(resultado.datos.aDominio())
+        is ApiResult.Error -> resultado
     }
 
     override suspend fun crearArticulo(

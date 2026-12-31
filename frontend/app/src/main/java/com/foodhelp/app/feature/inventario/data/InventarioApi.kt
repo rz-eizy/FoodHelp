@@ -14,6 +14,9 @@ interface InventarioApi {
         @Query("size") size: Int
     ): List<ArticuloDto>
 
+    @GET("api/inventario/{articuloId}")
+    suspend fun obtenerArticulo(@Path("articuloId") articuloId: String): ArticuloDto
+
     @POST("api/inventario")
     suspend fun crearArticulo(@Body request: CrearArticuloRequestDto): ArticuloDto
 

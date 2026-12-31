@@ -34,6 +34,7 @@ import com.foodhelp.app.feature.hogar.presentation.BienvenidaHogarScreen
 import com.foodhelp.app.feature.hogar.presentation.CodigoCreadoRoute
 import com.foodhelp.app.feature.hogar.presentation.CrearHogarRoute
 import com.foodhelp.app.feature.hogar.presentation.UnirseHogarRoute
+import com.foodhelp.app.feature.inventario.presentation.DetalleProductoRoute
 import com.foodhelp.app.feature.inventario.presentation.InventarioRoute
 import kotlinx.coroutines.launch
 
@@ -195,8 +196,20 @@ fun FoodHelpApp(
                     onSnackbar = mostrarSnackbar
                 )
             }
-            composable<Ruta.DetalleProducto> {
-                PantallaProvisional(titulo = stringResource(R.string.pantalla_detalle_producto))
+            composable<Ruta.DetalleProducto> { backStackEntry ->
+                val ruta = backStackEntry.toRoute<Ruta.DetalleProducto>()
+                DetalleProductoRoute(
+                    articuloId = ruta.articuloId,
+                    onIrAEditar = { articuloId ->
+                        navController.navigate(Ruta.EditarProducto(articuloId)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onVolverAInventario = { navController.volverAInventario() },
+                    onIrALogin = { irALogin(sesionExpirada = true) },
+                    onIrABienvenidaHogar = { irABienvenidaHogar() },
+                    onSnackbar = mostrarSnackbar
+                )
             }
             composable<Ruta.EditarProducto> {
                 PantallaProvisional(titulo = stringResource(R.string.pantalla_editar_producto))
@@ -271,6 +284,13 @@ private fun tituloDe(destino: NavDestination?): String = when {
 private fun NavHostController.navegarLimpiandoPila(ruta: Ruta) {
     navigate(ruta) {
         popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+private fun NavHostController.volverAInventario() {
+    navigate(Ruta.Inventario) {
+        popUpTo<Ruta.Inventario> { inclusive = false }
         launchSingleTop = true
     }
 }

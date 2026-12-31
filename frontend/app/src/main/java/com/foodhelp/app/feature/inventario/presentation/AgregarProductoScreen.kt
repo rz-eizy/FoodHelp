@@ -67,7 +67,7 @@ fun opcionesFechaRapida(hoy: LocalDate): List<OpcionFechaRapida> = listOf(
     OpcionFechaRapida(R.string.agregar_fecha_mes, hoy.plusMonths(1))
 )
 
-private val FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+internal val FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

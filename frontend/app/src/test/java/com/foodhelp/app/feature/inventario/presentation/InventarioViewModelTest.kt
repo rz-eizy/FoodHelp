@@ -742,6 +742,9 @@ class InventarioViewModelTest {
             return resultadoInventario
         }
 
+        override suspend fun obtenerArticulo(articuloId: String): ApiResult<Articulo> =
+            error(CodigoError.ERROR_INTERNO)
+
         override suspend fun crearArticulo(
             nombre: String,
             fechaVencimiento: LocalDate,

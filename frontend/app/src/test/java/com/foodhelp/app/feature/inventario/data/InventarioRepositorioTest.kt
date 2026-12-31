@@ -119,6 +119,42 @@ class InventarioRepositorioTest {
     }
 
     @Test
+    fun `obtenerArticulo consulta el detalle y lo mapea`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                articuloJson(id = "a1", nombre = "Leche", cantidad = 4)
+            )
+        )
+
+        val resultado = repositorio.obtenerArticulo("a1")
+
+        val articulo = (resultado as ApiResult.Exito).datos
+        assertEquals("Leche", articulo.nombre)
+        assertEquals(4, articulo.cantidad)
+        assertEquals("milk", articulo.nombreIngles)
+        assertEquals(0, repositorio.revision.value)
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/inventario/a1", request.path)
+    }
+
+    @Test
+    fun `obtenerArticulo propaga el 404 sin subir la revision`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(404)
+                .setBody("""{"error":"No existe","codigo":"ARTICULO_NO_ENCONTRADO"}""")
+        )
+
+        val resultado = repositorio.obtenerArticulo("a1")
+
+        assertEquals(
+            CodigoError.ARTICULO_NO_ENCONTRADO,
+            (resultado as ApiResult.Error).error.codigo
+        )
+        assertEquals(0, repositorio.revision.value)
+    }
+
+    @Test
     fun `crearArticulo envia el cuerpo y sube la revision`() = runTest {
         server.enqueue(
             MockResponse().setResponseCode(201).setBody(
