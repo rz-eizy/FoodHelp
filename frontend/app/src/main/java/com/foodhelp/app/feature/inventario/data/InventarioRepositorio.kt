@@ -4,6 +4,7 @@ import com.foodhelp.app.core.network.ApiErrorParser
 import com.foodhelp.app.core.network.ApiResult
 import com.foodhelp.app.core.network.safeApiCall
 import com.foodhelp.app.feature.inventario.domain.Articulo
+import com.foodhelp.app.feature.inventario.domain.CambiosArticulo
 import com.foodhelp.app.feature.inventario.domain.Categoria
 import java.time.LocalDate
 import javax.inject.Inject
@@ -17,6 +18,8 @@ interface InventarioRepositorio {
 
     suspend fun obtenerInventario(): ApiResult<List<Articulo>>
 
+    suspend fun obtenerArticulo(articuloId: String): ApiResult<Articulo>
+
     suspend fun crearArticulo(
         nombre: String,
         fechaVencimiento: LocalDate,
@@ -26,6 +29,13 @@ interface InventarioRepositorio {
     ): ApiResult<Articulo>
 
     suspend fun restarCantidad(articuloId: String, cantidad: Int = 1): ApiResult<Articulo>
+
+    suspend fun actualizarArticulo(
+        articuloId: String,
+        cambios: CambiosArticulo
+    ): ApiResult<Articulo>
+
+    suspend fun eliminarArticulo(articuloId: String): ApiResult<Unit>
 }
 
 class InventarioRepositorioImpl @Inject constructor(
@@ -54,6 +64,15 @@ class InventarioRepositorioImpl @Inject constructor(
             }
         }
         return ApiResult.Exito(articulos)
+    }
+
+    override suspend fun obtenerArticulo(articuloId: String): ApiResult<Articulo> = when (
+        val resultado = safeApiCall(errorParser) {
+            api.obtenerArticulo(articuloId)
+        }
+    ) {
+        is ApiResult.Exito -> ApiResult.Exito(resultado.datos.aDominio())
+        is ApiResult.Error -> resultado
     }
 
     override suspend fun crearArticulo(
@@ -96,6 +115,35 @@ class InventarioRepositorioImpl @Inject constructor(
 
             is ApiResult.Error -> resultado
         }
+
+    override suspend fun actualizarArticulo(
+        articuloId: String,
+        cambios: CambiosArticulo
+    ): ApiResult<Articulo> = when (
+        val resultado = safeApiCall(errorParser) {
+            api.actualizarArticulo(articuloId, cambios.aDto())
+        }
+    ) {
+        is ApiResult.Exito -> {
+            notificarCambio()
+            ApiResult.Exito(resultado.datos.aDominio())
+        }
+
+        is ApiResult.Error -> resultado
+    }
+
+    override suspend fun eliminarArticulo(articuloId: String): ApiResult<Unit> = when (
+        val resultado = safeApiCall(errorParser) {
+            api.eliminarArticulo(articuloId)
+        }
+    ) {
+        is ApiResult.Exito -> {
+            notificarCambio()
+            ApiResult.Exito(Unit)
+        }
+
+        is ApiResult.Error -> resultado
+    }
 
     private fun notificarCambio() {
         _revision.update { it + 1 }

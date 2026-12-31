@@ -5,6 +5,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,6 +35,8 @@ import com.foodhelp.app.feature.hogar.presentation.BienvenidaHogarScreen
 import com.foodhelp.app.feature.hogar.presentation.CodigoCreadoRoute
 import com.foodhelp.app.feature.hogar.presentation.CrearHogarRoute
 import com.foodhelp.app.feature.hogar.presentation.UnirseHogarRoute
+import com.foodhelp.app.feature.inventario.presentation.DetalleProductoRoute
+import com.foodhelp.app.feature.inventario.presentation.EditarProductoRoute
 import com.foodhelp.app.feature.inventario.presentation.InventarioRoute
 import kotlinx.coroutines.launch
 
@@ -49,6 +52,7 @@ fun FoodHelpApp(
     val esApertura = destino?.hasRoute<Ruta.Apertura>() == true
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val controladorVolver = remember { ControladorVolver() }
     val mensajeSesionExpirada = stringResource(R.string.sesion_expirada)
     val context = LocalContext.current
 
@@ -101,7 +105,11 @@ fun FoodHelpApp(
                 } else {
                     FoodTopBar(
                         titulo = tituloDe(destino),
-                        onVolver = { navController.popBackStack() }
+                        onVolver = {
+                            if (controladorVolver.interceptar?.invoke() != true) {
+                                navController.popBackStack()
+                            }
+                        }
                     )
                 }
             }
@@ -195,11 +203,33 @@ fun FoodHelpApp(
                     onSnackbar = mostrarSnackbar
                 )
             }
-            composable<Ruta.DetalleProducto> {
-                PantallaProvisional(titulo = stringResource(R.string.pantalla_detalle_producto))
+            composable<Ruta.DetalleProducto> { backStackEntry ->
+                val ruta = backStackEntry.toRoute<Ruta.DetalleProducto>()
+                DetalleProductoRoute(
+                    articuloId = ruta.articuloId,
+                    onIrAEditar = { articuloId ->
+                        navController.navigate(Ruta.EditarProducto(articuloId)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onVolverAInventario = { navController.volverAInventario() },
+                    onIrALogin = { irALogin(sesionExpirada = true) },
+                    onIrABienvenidaHogar = { irABienvenidaHogar() },
+                    onSnackbar = mostrarSnackbar
+                )
             }
-            composable<Ruta.EditarProducto> {
-                PantallaProvisional(titulo = stringResource(R.string.pantalla_editar_producto))
+            composable<Ruta.EditarProducto> { backStackEntry ->
+                val ruta = backStackEntry.toRoute<Ruta.EditarProducto>()
+                CompositionLocalProvider(LocalControladorVolver provides controladorVolver) {
+                    EditarProductoRoute(
+                        articuloId = ruta.articuloId,
+                        onSalir = { navController.popBackStack() },
+                        onIrAInventario = { navController.volverAInventario() },
+                        onIrALogin = { irALogin(sesionExpirada = true) },
+                        onIrABienvenidaHogar = { irABienvenidaHogar() },
+                        onSnackbar = mostrarSnackbar
+                    )
+                }
             }
             composable<Ruta.Alertas> {
                 PantallaProvisional(titulo = stringResource(R.string.pantalla_alertas))
@@ -271,6 +301,13 @@ private fun tituloDe(destino: NavDestination?): String = when {
 private fun NavHostController.navegarLimpiandoPila(ruta: Ruta) {
     navigate(ruta) {
         popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+private fun NavHostController.volverAInventario() {
+    navigate(Ruta.Inventario) {
+        popUpTo<Ruta.Inventario> { inclusive = false }
         launchSingleTop = true
     }
 }

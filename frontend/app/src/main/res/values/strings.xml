@@ -93,6 +93,26 @@
     <string name="agregar_error_cantidad_invalida">Ingresa una cantidad mayor o igual a 1</string>
     <string name="agregar_error_nombre_ingles_max">El nombre en inglés no puede superar 120 caracteres</string>
 
+    <string name="detalle_cantidad">Cantidad</string>
+    <string name="detalle_unidades">%1$d unidades</string>
+    <string name="detalle_vencimiento">Vencimiento</string>
+    <string name="detalle_categoria">Categoría</string>
+    <string name="detalle_nombre_ingles">Nombre en inglés</string>
+    <string name="detalle_sin_nombre_ingles">Sin nombre en inglés</string>
+    <string name="detalle_restar_titulo">Restar unidades</string>
+    <string name="detalle_cantidad_restar">Cantidad a restar</string>
+    <string name="detalle_restar">Restar %1$d</string>
+    <string name="detalle_editar">Editar</string>
+    <string name="detalle_eliminar">Eliminar</string>
+    <string name="detalle_eliminar_titulo">Eliminar producto</string>
+    <string name="detalle_eliminar_confirmacion">¿Eliminar %1$s? No se puede deshacer.</string>
+    <string name="detalle_error_cantidad">Ingresa una cantidad entre 1 y las unidades disponibles.</string>
+
+    <string name="editar_descartar_titulo">Cambios sin guardar</string>
+    <string name="editar_descartar_aviso">Si sales ahora, se perderán los cambios.</string>
+    <string name="editar_descartar">Descartar</string>
+    <string name="editar_seguir_editando">Seguir editando</string>
+
     <string name="login_correo">Correo electrónico</string>
     <string name="login_contrasena">Contraseña</string>
     <string name="login_entrar">Entrar</string>

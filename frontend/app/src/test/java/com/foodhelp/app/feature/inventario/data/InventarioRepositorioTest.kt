@@ -4,6 +4,7 @@ import com.foodhelp.app.core.network.ApiErrorParser
 import com.foodhelp.app.core.network.ApiResult
 import com.foodhelp.app.core.network.CodigoError
 import com.foodhelp.app.core.network.LocalDateSerializer
+import com.foodhelp.app.feature.inventario.domain.CambiosArticulo
 import com.foodhelp.app.feature.inventario.domain.Categoria
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -119,6 +120,42 @@ class InventarioRepositorioTest {
     }
 
     @Test
+    fun `obtenerArticulo consulta el detalle y lo mapea`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                articuloJson(id = "a1", nombre = "Leche", cantidad = 4)
+            )
+        )
+
+        val resultado = repositorio.obtenerArticulo("a1")
+
+        val articulo = (resultado as ApiResult.Exito).datos
+        assertEquals("Leche", articulo.nombre)
+        assertEquals(4, articulo.cantidad)
+        assertEquals("milk", articulo.nombreIngles)
+        assertEquals(0, repositorio.revision.value)
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/inventario/a1", request.path)
+    }
+
+    @Test
+    fun `obtenerArticulo propaga el 404 sin subir la revision`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(404)
+                .setBody("""{"error":"No existe","codigo":"ARTICULO_NO_ENCONTRADO"}""")
+        )
+
+        val resultado = repositorio.obtenerArticulo("a1")
+
+        assertEquals(
+            CodigoError.ARTICULO_NO_ENCONTRADO,
+            (resultado as ApiResult.Error).error.codigo
+        )
+        assertEquals(0, repositorio.revision.value)
+    }
+
+    @Test
     fun `crearArticulo envia el cuerpo y sube la revision`() = runTest {
         server.enqueue(
             MockResponse().setResponseCode(201).setBody(
@@ -170,6 +207,96 @@ class InventarioRepositorioTest {
         assertEquals(0, repositorio.revision.value)
         val cuerpo = json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
         assertFalse(cuerpo.containsKey("nombreIngles"))
+    }
+
+    @Test
+    fun `actualizarArticulo envia solo los campos modificados y sube la revision`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                articuloJson(id = "a1", nombre = "Leche Entera")
+            )
+        )
+
+        val resultado = repositorio.actualizarArticulo(
+            "a1",
+            CambiosArticulo(nombre = "Leche Entera")
+        )
+
+        val articulo = (resultado as ApiResult.Exito).datos
+        assertEquals("Leche Entera", articulo.nombre)
+        assertEquals(1, repositorio.revision.value)
+        val request = server.takeRequest()
+        assertEquals("PATCH", request.method)
+        assertEquals("/api/inventario/a1", request.path)
+        val cuerpo = json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals("Leche Entera", cuerpo.getValue("nombre").jsonPrimitive.content)
+        assertFalse(cuerpo.containsKey("fechaVencimiento"))
+        assertFalse(cuerpo.containsKey("cantidad"))
+        assertFalse(cuerpo.containsKey("categoria"))
+        assertFalse(cuerpo.containsKey("nombreIngles"))
+    }
+
+    @Test
+    fun `actualizarArticulo envia nombreIngles vacio para borrarlo`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                articuloJson(id = "a1", nombre = "Leche")
+            )
+        )
+
+        repositorio.actualizarArticulo("a1", CambiosArticulo(nombreIngles = ""))
+
+        val cuerpo = json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        assertEquals("", cuerpo.getValue("nombreIngles").jsonPrimitive.content)
+        assertFalse(cuerpo.containsKey("nombre"))
+    }
+
+    @Test
+    fun `actualizarArticulo propaga el error sin subir la revision`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(404)
+                .setBody("""{"error":"No existe","codigo":"ARTICULO_NO_ENCONTRADO"}""")
+        )
+
+        val resultado = repositorio.actualizarArticulo(
+            "a1",
+            CambiosArticulo(nombre = "X")
+        )
+
+        assertEquals(
+            CodigoError.ARTICULO_NO_ENCONTRADO,
+            (resultado as ApiResult.Error).error.codigo
+        )
+        assertEquals(0, repositorio.revision.value)
+    }
+
+    @Test
+    fun `eliminarArticulo llama al endpoint y sube la revision`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        val resultado = repositorio.eliminarArticulo("a1")
+
+        assertEquals(ApiResult.Exito(Unit), resultado)
+        assertEquals(1, repositorio.revision.value)
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/inventario/a1", request.path)
+    }
+
+    @Test
+    fun `eliminarArticulo propaga el 404 sin subir la revision`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(404)
+                .setBody("""{"error":"No existe","codigo":"ARTICULO_NO_ENCONTRADO"}""")
+        )
+
+        val resultado = repositorio.eliminarArticulo("a1")
+
+        assertEquals(
+            CodigoError.ARTICULO_NO_ENCONTRADO,
+            (resultado as ApiResult.Error).error.codigo
+        )
+        assertEquals(0, repositorio.revision.value)
     }
 
     @Test
