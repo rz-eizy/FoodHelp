@@ -13,6 +13,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -28,6 +30,7 @@ import com.foodhelp.app.core.ui.component.DestinoPrincipal
 import com.foodhelp.app.core.ui.component.FoodBottomBar
 import com.foodhelp.app.core.ui.component.FoodTopBar
 import com.foodhelp.app.feature.alertas.presentation.AlertasRoute
+import com.foodhelp.app.feature.alertas.presentation.ContadorAlertasViewModel
 import com.foodhelp.app.feature.apertura.presentation.AperturaRoute
 import com.foodhelp.app.feature.auth.presentation.LoginRoute
 import com.foodhelp.app.feature.auth.presentation.RegistroRoute
@@ -56,6 +59,8 @@ fun FoodHelpApp(
     val controladorVolver = remember { ControladorVolver() }
     val mensajeSesionExpirada = stringResource(R.string.sesion_expirada)
     val context = LocalContext.current
+    val contadorViewModel: ContadorAlertasViewModel = hiltViewModel()
+    val alertasNoLeidas by contadorViewModel.noLeidas.collectAsStateWithLifecycle()
 
     val mostrarSnackbar: (Int) -> Unit = { mensaje ->
         scope.launch { snackbarHostState.showSnackbar(context.getString(mensaje)) }
@@ -73,6 +78,12 @@ fun FoodHelpApp(
         val actual = navController.currentDestination
         if (actual?.hasRoute<Ruta.BienvenidaHogar>() == true) return
         navController.navegarLimpiandoPila(Ruta.BienvenidaHogar)
+    }
+
+    LaunchedEffect(destino) {
+        if (pestana != null) {
+            contadorViewModel.actualizar()
+        }
     }
 
     LaunchedEffect(eventosGlobales) {
@@ -98,7 +109,7 @@ fun FoodHelpApp(
                         onCampanaClick = {
                             navController.navigate(Ruta.Alertas) { launchSingleTop = true }
                         },
-                        alertasNoLeidas = 0,
+                        alertasNoLeidas = alertasNoLeidas,
                         onAvatarClick = {
                             navController.navigate(Ruta.Cuenta) { launchSingleTop = true }
                         }
