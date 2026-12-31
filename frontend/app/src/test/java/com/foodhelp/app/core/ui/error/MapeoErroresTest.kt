@@ -57,6 +57,31 @@ class MapeoErroresTest {
     }
 
     @Test
+    fun `inventario vacio muestra estado vacio de recetas`() {
+        val mapeado = mapearError(error(CodigoError.INVENTARIO_VACIO, statusCode = 400))
+
+        assertEquals(R.string.recetas_vacio_inventario, mapeado.mensaje)
+        assertEquals(AccionError.ESTADO_INVENTARIO_VACIO, mapeado.accion)
+    }
+
+    @Test
+    fun `receta no encontrada avisa y vuelve`() {
+        val mapeado = mapearError(error(CodigoError.RECETA_NO_ENCONTRADA, statusCode = 404))
+
+        assertEquals(R.string.error_receta_no_encontrada, mapeado.mensaje)
+        assertEquals(AccionError.VOLVER, mapeado.accion)
+    }
+
+    @Test
+    fun `servicio externo no disponible pide reintentar con mensaje de recetas`() {
+        val mapeado =
+            mapearError(error(CodigoError.SERVICIO_EXTERNO_NO_DISPONIBLE, statusCode = 502))
+
+        assertEquals(R.string.error_recetas_no_disponible, mapeado.mensaje)
+        assertEquals(AccionError.REINTENTAR, mapeado.accion)
+    }
+
+    @Test
     fun `sin conexion o timeout pide reintentar`() {
         val sinConexion = mapearError(error(CodigoError.SIN_CONEXION))
         val timeout = mapearError(error(CodigoError.TIEMPO_AGOTADO))

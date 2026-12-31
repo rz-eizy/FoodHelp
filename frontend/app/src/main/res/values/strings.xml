@@ -189,6 +189,10 @@
     <string name="mi_hogar_cancelar">Cancelar</string>
     <string name="error_miembro_no_encontrado">Esa persona ya no está en el hogar.</string>
 
+    <string name="recetas_vacio_inventario">Agrega productos vigentes para ver qué puedes cocinar.</string>
+    <string name="error_recetas_no_disponible">No pudimos cargar las recetas ahora.</string>
+    <string name="error_receta_no_encontrada">Esa receta ya no está disponible.</string>
+
     <string name="reintentar">Reintentar</string>
     <string name="cargando">Cargando</string>
 </resources>
