@@ -1,5 +1,6 @@
 package com.foodhelp.app.feature.hogar.presentation
 
+import com.foodhelp.app.R
 import com.foodhelp.app.core.network.ApiError
 import com.foodhelp.app.core.network.ApiResult
 import com.foodhelp.app.core.network.CodigoError
@@ -67,6 +68,68 @@ class MiHogarViewModelTest {
         assertEquals(MiHogarEvento.IrABienvenidaHogar, viewModel.eventos.first())
     }
 
+    @Test
+    fun `propietario expulsa a un integrante`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val hogares = HogarRepositorioFalso()
+        val viewModel = crearViewModel(hogares = hogares)
+        viewModel.alVolver()
+        runCurrent()
+
+        val integrante = viewModel.estado.value.hogar!!.usuarios.first { !it.esPropietario }
+        viewModel.expulsar(integrante)
+        runCurrent()
+
+        assertEquals(1, hogares.llamadasExpulsar)
+        assertEquals("9f8432a1-55bb-4770-bc10-1845bbcd4123", hogares.ultimoExpulsado)
+        assertEquals(1, viewModel.estado.value.hogar?.usuarios?.size)
+        assertNull(viewModel.estado.value.expulsandoId)
+    }
+
+    @Test
+    fun `no propietario muestra aviso y recarga el hogar`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val hogares = HogarRepositorioFalso(
+            resultadoExpulsar = error(CodigoError.NO_PROPIETARIO, statusCode = 403)
+        )
+        val viewModel = crearViewModel(hogares = hogares)
+        viewModel.alVolver()
+        runCurrent()
+
+        val integrante = viewModel.estado.value.hogar!!.usuarios.first { !it.esPropietario }
+        viewModel.expulsar(integrante)
+        runCurrent()
+
+        assertEquals(
+            MiHogarEvento.MostrarSnackbar(R.string.error_no_propietario),
+            viewModel.eventos.first()
+        )
+        assertEquals(2, hogares.llamadasObtener)
+        assertNull(viewModel.estado.value.expulsandoId)
+    }
+
+    @Test
+    fun `miembro no encontrado muestra aviso y recarga el hogar`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val hogares = HogarRepositorioFalso(
+            resultadoExpulsar = error(CodigoError.MIEMBRO_NO_ENCONTRADO, statusCode = 404)
+        )
+        val viewModel = crearViewModel(hogares = hogares)
+        viewModel.alVolver()
+        runCurrent()
+
+        val integrante = viewModel.estado.value.hogar!!.usuarios.first { !it.esPropietario }
+        viewModel.expulsar(integrante)
+        runCurrent()
+
+        assertEquals(
+            MiHogarEvento.MostrarSnackbar(R.string.error_miembro_no_encontrado),
+            viewModel.eventos.first()
+        )
+        assertEquals(2, hogares.llamadasObtener)
+        assertNull(viewModel.estado.value.expulsandoId)
+    }
+
     private suspend fun crearSesion(): SessionManager {
         val scope = CoroutineScope(UnconfinedTestDispatcher())
         val store = object : TokenStore {
@@ -95,25 +158,6 @@ class MiHogarViewModelTest {
         hogarRepositorio = hogares,
         limpiadorDatosHogar = limpiador,
         sessionManager = sesion ?: crearSesion()
-    )
-
-    private fun hogarDePrueba(esPropietario: Boolean = true) = Hogar(
-        id = "e4b9d032-124b-4a5f-9562-b9e7bdfa1832",
-        nombre = "Casa de Campo",
-        codigoHogar = "K7W9MNP2QR",
-        esPropietario = esPropietario,
-        usuarios = listOf(
-            MiembroHogar(
-                id = "c1f7b82e-9d21-4f76-88a1-5f053e1ad944",
-                nombre = "Ana Gómez",
-                esPropietario = esPropietario
-            ),
-            MiembroHogar(
-                id = "9f8432a1-55bb-4770-bc10-1845bbcd4123",
-                nombre = "Carlos López",
-                esPropietario = !esPropietario
-            )
-        )
     )
 
     private class LimpiadorFalso : LimpiadorDatosHogar {
@@ -147,30 +191,16 @@ class MiHogarViewModelTest {
     }
 
     private class HogarRepositorioFalso(
-        private val resultadoObtener: ApiResult<Hogar> = ApiResult.Exito(
-            Hogar(
-                id = "e4b9d032-124b-4a5f-9562-b9e7bdfa1832",
-                nombre = "Casa de Campo",
-                codigoHogar = "K7W9MNP2QR",
-                esPropietario = true,
-                usuarios = listOf(
-                    MiembroHogar(
-                        id = "c1f7b82e-9d21-4f76-88a1-5f053e1ad944",
-                        nombre = "Ana Gómez",
-                        esPropietario = true
-                    ),
-                    MiembroHogar(
-                        id = "9f8432a1-55bb-4770-bc10-1845bbcd4123",
-                        nombre = "Carlos López",
-                        esPropietario = false
-                    )
-                )
-            )
-        )
+        private val resultadoObtener: ApiResult<Hogar> = exito(hogarDePrueba()),
+        private val resultadoExpulsar: ApiResult<Unit> = ApiResult.Exito(Unit)
     ) : HogarRepositorio {
         var llamadasObtener = 0
             private set
         var ultimoCodigo: String? = null
+            private set
+        var llamadasExpulsar = 0
+            private set
+        var ultimoExpulsado: String? = null
             private set
 
         override suspend fun crearHogar(nombre: String): ApiResult<Hogar> =
@@ -185,10 +215,43 @@ class MiHogarViewModelTest {
             return resultadoObtener
         }
 
-        override suspend fun expulsarMiembro(usuarioId: String): ApiResult<Unit> =
-            throw IllegalStateException("No usado en MiHogarViewModel")
+        override suspend fun expulsarMiembro(usuarioId: String): ApiResult<Unit> {
+            llamadasExpulsar++
+            ultimoExpulsado = usuarioId
+            return resultadoExpulsar
+        }
 
         override suspend fun salirDelHogar(): ApiResult<Unit> =
             throw IllegalStateException("No usado en MiHogarViewModel")
+    }
+
+    companion object {
+        private const val ID_ANA = "c1f7b82e-9d21-4f76-88a1-5f053e1ad944"
+        private const val ID_CARLOS = "9f8432a1-55bb-4770-bc10-1845bbcd4123"
+
+        fun hogarDePrueba(esPropietario: Boolean = true): Hogar = Hogar(
+            id = "e4b9d032-124b-4a5f-9562-b9e7bdfa1832",
+            nombre = "Casa de Campo",
+            codigoHogar = "K7W9MNP2QR",
+            esPropietario = esPropietario,
+            usuarios = listOf(
+                MiembroHogar(
+                    id = ID_ANA,
+                    nombre = "Ana Gómez",
+                    esPropietario = esPropietario
+                ),
+                MiembroHogar(
+                    id = ID_CARLOS,
+                    nombre = "Carlos López",
+                    esPropietario = !esPropietario
+                )
+            )
+        )
+
+        fun exito(hogar: Hogar): ApiResult<Hogar> = ApiResult.Exito(hogar)
+
+        fun error(codigo: CodigoError, statusCode: Int = 0): ApiResult<Unit> = ApiResult.Error(
+            ApiError(statusCode = statusCode, codigo = codigo, mensaje = "error")
+        )
     }
 }

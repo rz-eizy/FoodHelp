@@ -142,6 +142,22 @@ class MapeoErroresTest {
         assertEquals(AccionError.BLOQUEAR_ENVIO, mapeado.accion)
     }
 
+    @Test
+    fun `no propietario pide recargar el hogar`() {
+        val mapeado = mapearError(error(CodigoError.NO_PROPIETARIO, statusCode = 403))
+
+        assertEquals(R.string.error_no_propietario, mapeado.mensaje)
+        assertEquals(AccionError.RECARGAR_HOGAR, mapeado.accion)
+    }
+
+    @Test
+    fun `miembro no encontrado pide recargar el hogar`() {
+        val mapeado = mapearError(error(CodigoError.MIEMBRO_NO_ENCONTRADO, statusCode = 404))
+
+        assertEquals(R.string.error_miembro_no_encontrado, mapeado.mensaje)
+        assertEquals(AccionError.RECARGAR_HOGAR, mapeado.accion)
+    }
+
     private fun error(codigo: CodigoError, statusCode: Int = 400): ApiError =
         ApiError(statusCode = statusCode, codigo = codigo, mensaje = "error")
 }

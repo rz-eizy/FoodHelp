@@ -13,6 +13,7 @@ enum class AccionError {
     IR_A_INVENTARIO,
     RECARGAR_ARTICULO,
     RECARGAR_ALERTAS,
+    RECARGAR_HOGAR,
     SNACKBAR,
     ERROR_FORMULARIO,
     CAMPOS,
@@ -99,6 +100,16 @@ fun mapearError(error: ApiError): ErrorMapeado = when (error.codigo) {
         mensaje = R.string.error_hogar_no_encontrado,
         accion = AccionError.CAMPOS,
         campo = "codigoHogar"
+    )
+
+    CodigoError.NO_PROPIETARIO -> ErrorMapeado(
+        mensaje = R.string.error_no_propietario,
+        accion = AccionError.RECARGAR_HOGAR
+    )
+
+    CodigoError.MIEMBRO_NO_ENCONTRADO -> ErrorMapeado(
+        mensaje = R.string.error_miembro_no_encontrado,
+        accion = AccionError.RECARGAR_HOGAR
     )
 
     CodigoError.ACCESO_DENEGADO, CodigoError.HOGAR_AJENO -> ErrorMapeado(

@@ -14,6 +14,7 @@ import com.foodhelp.app.feature.cuenta.data.PerfilRepositorio
 import com.foodhelp.app.feature.hogar.data.HogarRepositorio
 import com.foodhelp.app.feature.hogar.data.LimpiadorDatosHogar
 import com.foodhelp.app.feature.hogar.domain.Hogar
+import com.foodhelp.app.feature.hogar.domain.MiembroHogar
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -27,7 +28,8 @@ import kotlinx.coroutines.launch
 data class MiHogarUiState(
     val cargandoInicial: Boolean = true,
     val hogar: Hogar? = null,
-    val errorCarga: MensajeError? = null
+    val errorCarga: MensajeError? = null,
+    val expulsandoId: String? = null
 )
 
 sealed interface MiHogarEvento {
@@ -62,6 +64,36 @@ class MiHogarViewModel @Inject constructor(
     fun reintentar() {
         if (cargaEnCurso) return
         cargar()
+    }
+
+    fun expulsar(miembro: MiembroHogar) {
+        val actual = _estado.value
+        val hogar = actual.hogar ?: return
+        if (!hogar.esPropietario || miembro.esPropietario) return
+        if (actual.expulsandoId != null) return
+        _estado.value = actual.copy(expulsandoId = miembro.id)
+        viewModelScope.launch {
+            try {
+                when (val resultado = hogarRepositorio.expulsarMiembro(miembro.id)) {
+                    is ApiResult.Exito -> {
+                        val hogarActual = _estado.value.hogar
+                        if (hogarActual != null) {
+                            _estado.value = _estado.value.copy(
+                                hogar = hogarActual.copy(
+                                    usuarios = hogarActual.usuarios.filterNot {
+                                        it.id == miembro.id
+                                    }
+                                )
+                            )
+                        }
+                    }
+
+                    is ApiResult.Error -> manejarErrorAccion(resultado.error)
+                }
+            } finally {
+                _estado.value = _estado.value.copy(expulsandoId = null)
+            }
+        }
     }
 
     private fun cargar() {
@@ -110,6 +142,30 @@ class MiHogarViewModel @Inject constructor(
                 cargaEnCurso = false
             }
         }
+    }
+
+    private fun manejarErrorAccion(error: ApiError) {
+        val mapeado = mapearError(error)
+        when (mapeado.accion) {
+            AccionError.IR_A_LOGIN -> {
+                sessionManager.cerrar()
+                enviarEvento(MiHogarEvento.IrALogin)
+            }
+
+            AccionError.IR_A_BIENVENIDA_HOGAR -> irABienvenidaHogar()
+
+            AccionError.RECARGAR_HOGAR -> {
+                enviarSnackbar(mapeado.mensaje ?: R.string.error_generico)
+                recargarEnSegundoPlano()
+            }
+
+            else -> enviarSnackbar(mapeado.mensaje ?: R.string.error_generico)
+        }
+    }
+
+    private fun recargarEnSegundoPlano() {
+        if (cargaEnCurso) return
+        cargar()
     }
 
     private fun manejarErrorCarga(error: ApiError) {

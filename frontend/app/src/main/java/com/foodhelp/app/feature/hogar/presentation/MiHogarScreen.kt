@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -18,9 +22,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,7 +47,8 @@ import com.foodhelp.app.feature.hogar.domain.MiembroHogar
 data class MiHogarAcciones(
     val onReintentar: () -> Unit = {},
     val onCompartir: (String) -> Unit = {},
-    val onCopiar: (String) -> Unit = {}
+    val onCopiar: (String) -> Unit = {},
+    val onExpulsar: (MiembroHogar) -> Unit = {}
 )
 
 @Composable
@@ -71,7 +80,8 @@ fun MiHogarRoute(
         acciones = MiHogarAcciones(
             onReintentar = viewModel::reintentar,
             onCompartir = { codigo -> compartirCodigo(context, codigo) },
-            onCopiar = { codigo -> copiarCodigo(context, codigo) }
+            onCopiar = { codigo -> copiarCodigo(context, codigo) },
+            onExpulsar = viewModel::expulsar
         )
     )
 }
@@ -114,7 +124,12 @@ fun MiHogarScreen(
                         onCompartir = acciones.onCompartir,
                         onCopiar = acciones.onCopiar
                     )
-                    IntegrantesHogar(usuarios = hogar.usuarios)
+                    IntegrantesHogar(
+                        usuarios = hogar.usuarios,
+                        puedeExpulsar = hogar.esPropietario,
+                        expulsandoId = estado.expulsandoId,
+                        onExpulsar = acciones.onExpulsar
+                    )
                 }
             }
         }
@@ -179,7 +194,12 @@ private fun DatosHogar(hogar: Hogar, onCompartir: (String) -> Unit, onCopiar: (S
 }
 
 @Composable
-private fun IntegrantesHogar(usuarios: List<MiembroHogar>) {
+private fun IntegrantesHogar(
+    usuarios: List<MiembroHogar>,
+    puedeExpulsar: Boolean,
+    expulsandoId: String?,
+    onExpulsar: (MiembroHogar) -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = stringResource(R.string.mi_hogar_integrantes),
@@ -196,21 +216,66 @@ private fun IntegrantesHogar(usuarios: List<MiembroHogar>) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 usuarios.forEach { miembro ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = miembro.nombre,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
+                    FilaIntegrante(
+                        miembro = miembro,
+                        puedeExpulsar = puedeExpulsar,
+                        habilitado = expulsandoId == null,
+                        onExpulsar = onExpulsar
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilaIntegrante(
+    miembro: MiembroHogar,
+    puedeExpulsar: Boolean,
+    habilitado: Boolean,
+    onExpulsar: (MiembroHogar) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = miembro.nombre,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        if (miembro.esPropietario) {
+            InfoTag(texto = stringResource(R.string.mi_hogar_propietario))
+        }
+        if (puedeExpulsar && !miembro.esPropietario) {
+            var menuAbierto by remember { mutableStateOf(false) }
+            Box {
+                IconButton(
+                    onClick = { menuAbierto = true },
+                    enabled = habilitado
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_mas_opciones),
+                        contentDescription = stringResource(
+                            R.string.mi_hogar_mas_opciones,
+                            miembro.nombre
                         )
-                        if (miembro.esPropietario) {
-                            InfoTag(texto = stringResource(R.string.mi_hogar_propietario))
-                        }
-                    }
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuAbierto,
+                    onDismissRequest = { menuAbierto = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(R.string.mi_hogar_expulsar)) },
+                        onClick = {
+                            menuAbierto = false
+                            onExpulsar(miembro)
+                        },
+                        enabled = habilitado
+                    )
                 }
             }
         }

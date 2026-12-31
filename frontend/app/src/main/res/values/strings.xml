@@ -177,6 +177,10 @@
 
     <string name="mi_hogar_integrantes">Integrantes</string>
     <string name="mi_hogar_propietario">Propietario</string>
+    <string name="mi_hogar_mas_opciones">Opciones de %1$s</string>
+    <string name="mi_hogar_expulsar">Expulsar</string>
+    <string name="error_no_propietario">Solo el propietario puede expulsar integrantes.</string>
+    <string name="error_miembro_no_encontrado">Esa persona ya no está en el hogar.</string>
 
     <string name="reintentar">Reintentar</string>
     <string name="cargando">Cargando</string>
