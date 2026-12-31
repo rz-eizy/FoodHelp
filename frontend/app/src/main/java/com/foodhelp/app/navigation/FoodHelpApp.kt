@@ -44,6 +44,7 @@ import com.foodhelp.app.feature.hogar.presentation.UnirseHogarRoute
 import com.foodhelp.app.feature.inventario.presentation.DetalleProductoRoute
 import com.foodhelp.app.feature.inventario.presentation.EditarProductoRoute
 import com.foodhelp.app.feature.inventario.presentation.InventarioRoute
+import com.foodhelp.app.feature.recetas.presentation.DetalleRecetaRoute
 import com.foodhelp.app.feature.recetas.presentation.RecetasRoute
 import kotlinx.coroutines.launch
 
@@ -280,8 +281,15 @@ fun FoodHelpApp(
                     onSnackbar = mostrarSnackbar
                 )
             }
-            composable<Ruta.DetalleReceta> {
-                PantallaProvisional(titulo = stringResource(R.string.pantalla_detalle_receta))
+            composable<Ruta.DetalleReceta> { backStackEntry ->
+                val ruta = backStackEntry.toRoute<Ruta.DetalleReceta>()
+                DetalleRecetaRoute(
+                    recetaId = ruta.recetaId,
+                    onVolver = { navController.popBackStack() },
+                    onIrALogin = { irALogin(sesionExpirada = true) },
+                    onIrABienvenidaHogar = { irABienvenidaHogar() },
+                    onSnackbar = mostrarSnackbar
+                )
             }
             composable<Ruta.Cuenta> {
                 CuentaRoute(
