@@ -287,6 +287,15 @@ class UnirseHogarViewModelTest {
         override suspend fun crearHogar(nombre: String): ApiResult<Hogar> =
             throw IllegalStateException("No usado en UnirseHogarViewModel")
 
+        override suspend fun obtenerHogar(codigoHogar: String): ApiResult<Hogar> =
+            throw IllegalStateException("No usado en UnirseHogarViewModel")
+
+        override suspend fun expulsarMiembro(usuarioId: String): ApiResult<Unit> =
+            throw IllegalStateException("No usado en UnirseHogarViewModel")
+
+        override suspend fun salirDelHogar(): ApiResult<Unit> =
+            throw IllegalStateException("No usado en UnirseHogarViewModel")
+
         override suspend fun unirseAHogar(codigoHogar: String): ApiResult<Hogar> {
             llamadasUnirse++
             ultimoCodigo = codigoHogar

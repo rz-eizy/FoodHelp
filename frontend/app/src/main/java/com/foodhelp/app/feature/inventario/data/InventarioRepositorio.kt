@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.update
 interface InventarioRepositorio {
     val revision: StateFlow<Int>
 
+    fun limpiarDatosHogar() = Unit
+
     suspend fun obtenerInventario(): ApiResult<List<Articulo>>
 
     suspend fun obtenerArticulo(articuloId: String): ApiResult<Articulo>
@@ -44,6 +46,10 @@ class InventarioRepositorioImpl @Inject constructor(
 ) : InventarioRepositorio {
     private val _revision = MutableStateFlow(0)
     override val revision: StateFlow<Int> = _revision.asStateFlow()
+
+    override fun limpiarDatosHogar() {
+        _revision.value = 0
+    }
 
     override suspend fun obtenerInventario(): ApiResult<List<Articulo>> {
         val articulos = mutableListOf<Articulo>()

@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import com.foodhelp.app.core.session.EventosGlobales
 import com.foodhelp.app.core.session.SessionManager
 import com.foodhelp.app.core.ui.theme.FoodHelpTheme
+import com.foodhelp.app.feature.hogar.data.LimpiadorDatosHogar
 import com.foodhelp.app.navigation.FoodHelpApp
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -19,6 +20,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var sessionManager: SessionManager
 
+    @Inject
+    lateinit var limpiadorDatosHogar: LimpiadorDatosHogar
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -26,7 +30,8 @@ class MainActivity : ComponentActivity() {
             FoodHelpTheme {
                 FoodHelpApp(
                     eventosGlobales = eventosGlobales,
-                    sessionManager = sessionManager
+                    sessionManager = sessionManager,
+                    limpiadorDatosHogar = limpiadorDatosHogar
                 )
             }
         }

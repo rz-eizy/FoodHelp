@@ -20,6 +20,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import retrofit2.Retrofit
@@ -55,6 +56,28 @@ class InventarioRepositorioTest {
     @After
     fun limpiar() {
         server.shutdown()
+    }
+
+    @Test
+    fun `limpiarDatosHogar deja la revision en cero`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(201).setBody(
+                articuloJson(id = "a1", nombre = "Leche")
+            )
+        )
+        repositorio.crearArticulo(
+            nombre = "Leche",
+            fechaVencimiento = LocalDate.of(2026, 12, 31),
+            cantidad = 1,
+            categoria = Categoria.LACTEOS,
+            nombreIngles = null
+        )
+        val revisionAntes = repositorio.revision.value
+        assertTrue(revisionAntes > 0)
+
+        repositorio.limpiarDatosHogar()
+
+        assertEquals(0, repositorio.revision.value)
     }
 
     @Test

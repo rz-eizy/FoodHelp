@@ -10,6 +10,12 @@ interface HogarRepositorio {
     suspend fun crearHogar(nombre: String): ApiResult<Hogar>
 
     suspend fun unirseAHogar(codigoHogar: String): ApiResult<Hogar>
+
+    suspend fun obtenerHogar(codigoHogar: String): ApiResult<Hogar>
+
+    suspend fun expulsarMiembro(usuarioId: String): ApiResult<Unit>
+
+    suspend fun salirDelHogar(): ApiResult<Unit>
 }
 
 class HogarRepositorioImpl @Inject constructor(
@@ -33,4 +39,19 @@ class HogarRepositorioImpl @Inject constructor(
         is ApiResult.Exito -> ApiResult.Exito(resultado.datos.aDominio())
         is ApiResult.Error -> resultado
     }
+
+    override suspend fun obtenerHogar(codigoHogar: String): ApiResult<Hogar> = when (
+        val resultado = safeApiCall(errorParser) {
+            api.obtenerHogar(codigoHogar)
+        }
+    ) {
+        is ApiResult.Exito -> ApiResult.Exito(resultado.datos.aDominio())
+        is ApiResult.Error -> resultado
+    }
+
+    override suspend fun expulsarMiembro(usuarioId: String): ApiResult<Unit> =
+        safeApiCall(errorParser) { api.expulsarMiembro(usuarioId) }
+
+    override suspend fun salirDelHogar(): ApiResult<Unit> =
+        safeApiCall(errorParser) { api.salirDelHogar() }
 }
