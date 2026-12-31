@@ -14,6 +14,8 @@ enum class AccionError {
     RECARGAR_ARTICULO,
     RECARGAR_ALERTAS,
     RECARGAR_HOGAR,
+    ESTADO_INVENTARIO_VACIO,
+    VOLVER,
     SNACKBAR,
     ERROR_FORMULARIO,
     CAMPOS,
@@ -73,6 +75,21 @@ fun mapearError(error: ApiError): ErrorMapeado = when (error.codigo) {
     CodigoError.ALERTA_NO_ENCONTRADA -> ErrorMapeado(
         mensaje = R.string.error_alerta_no_encontrada,
         accion = AccionError.RECARGAR_ALERTAS
+    )
+
+    CodigoError.INVENTARIO_VACIO -> ErrorMapeado(
+        mensaje = R.string.recetas_vacio_inventario,
+        accion = AccionError.ESTADO_INVENTARIO_VACIO
+    )
+
+    CodigoError.RECETA_NO_ENCONTRADA -> ErrorMapeado(
+        mensaje = R.string.error_receta_no_encontrada,
+        accion = AccionError.VOLVER
+    )
+
+    CodigoError.SERVICIO_EXTERNO_NO_DISPONIBLE -> ErrorMapeado(
+        mensaje = R.string.error_recetas_no_disponible,
+        accion = AccionError.REINTENTAR
     )
 
     CodigoError.DEMASIADOS_INTENTOS -> ErrorMapeado(
