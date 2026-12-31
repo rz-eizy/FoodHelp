@@ -1,0 +1,150 @@
+package com.foodhelp.app.feature.hogar.presentation
+
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.foodhelp.app.R
+import com.foodhelp.app.core.network.ApiError
+import com.foodhelp.app.core.network.ApiResult
+import com.foodhelp.app.core.session.SessionManager
+import com.foodhelp.app.core.ui.error.AccionError
+import com.foodhelp.app.core.ui.error.MensajeError
+import com.foodhelp.app.core.ui.error.mapearError
+import com.foodhelp.app.feature.cuenta.data.PerfilRepositorio
+import com.foodhelp.app.feature.hogar.data.HogarRepositorio
+import com.foodhelp.app.feature.hogar.data.LimpiadorDatosHogar
+import com.foodhelp.app.feature.hogar.domain.Hogar
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+
+data class MiHogarUiState(
+    val cargandoInicial: Boolean = true,
+    val hogar: Hogar? = null,
+    val errorCarga: MensajeError? = null
+)
+
+sealed interface MiHogarEvento {
+    data class MostrarSnackbar(@StringRes val mensaje: Int) : MiHogarEvento
+
+    data object IrALogin : MiHogarEvento
+
+    data object IrABienvenidaHogar : MiHogarEvento
+}
+
+@HiltViewModel
+class MiHogarViewModel @Inject constructor(
+    private val perfilRepositorio: PerfilRepositorio,
+    private val hogarRepositorio: HogarRepositorio,
+    private val limpiadorDatosHogar: LimpiadorDatosHogar,
+    private val sessionManager: SessionManager
+) : ViewModel() {
+    private val _estado = MutableStateFlow(MiHogarUiState())
+    val estado: StateFlow<MiHogarUiState> = _estado.asStateFlow()
+
+    private val _eventos = Channel<MiHogarEvento>(Channel.BUFFERED)
+    val eventos: Flow<MiHogarEvento> = _eventos.receiveAsFlow()
+
+    private var cargaEnCurso = false
+    private var yaCargado = false
+
+    fun alVolver() {
+        if (cargaEnCurso) return
+        cargar()
+    }
+
+    fun reintentar() {
+        if (cargaEnCurso) return
+        cargar()
+    }
+
+    private fun cargar() {
+        cargaEnCurso = true
+        val mostrarEsqueleto = !yaCargado
+        _estado.value = _estado.value.copy(
+            cargandoInicial = mostrarEsqueleto,
+            errorCarga = null
+        )
+        viewModelScope.launch {
+            try {
+                when (val perfil = perfilRepositorio.obtenerPerfil()) {
+                    is ApiResult.Exito -> {
+                        val hogarResumen = perfil.datos.hogar
+                        if (hogarResumen == null) {
+                            irABienvenidaHogar()
+                            return@launch
+                        }
+                        when (
+                            val resultado = hogarRepositorio.obtenerHogar(
+                                hogarResumen.codigoHogar
+                            )
+                        ) {
+                            is ApiResult.Exito -> {
+                                yaCargado = true
+                                _estado.value = _estado.value.copy(
+                                    hogar = resultado.datos,
+                                    cargandoInicial = false,
+                                    errorCarga = null
+                                )
+                            }
+
+                            is ApiResult.Error -> {
+                                _estado.value = _estado.value.copy(cargandoInicial = false)
+                                manejarErrorCarga(resultado.error)
+                            }
+                        }
+                    }
+
+                    is ApiResult.Error -> {
+                        _estado.value = _estado.value.copy(cargandoInicial = false)
+                        manejarErrorCarga(perfil.error)
+                    }
+                }
+            } finally {
+                cargaEnCurso = false
+            }
+        }
+    }
+
+    private fun manejarErrorCarga(error: ApiError) {
+        val mapeado = mapearError(error)
+        when (mapeado.accion) {
+            AccionError.IR_A_LOGIN -> {
+                sessionManager.cerrar()
+                enviarEvento(MiHogarEvento.IrALogin)
+            }
+
+            AccionError.IR_A_BIENVENIDA_HOGAR -> irABienvenidaHogar()
+
+            else -> {
+                val mensaje = mapeado.mensaje ?: R.string.error_generico
+                if (_estado.value.hogar != null) {
+                    enviarSnackbar(mensaje)
+                } else {
+                    _estado.value = _estado.value.copy(
+                        errorCarga = MensajeError.Recurso(mensaje)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun irABienvenidaHogar() {
+        limpiadorDatosHogar.limpiar()
+        enviarEvento(MiHogarEvento.IrABienvenidaHogar)
+    }
+
+    private fun enviarSnackbar(@StringRes mensaje: Int) {
+        enviarEvento(MiHogarEvento.MostrarSnackbar(mensaje))
+    }
+
+    private fun enviarEvento(evento: MiHogarEvento) {
+        viewModelScope.launch { _eventos.send(evento) }
+    }
+}

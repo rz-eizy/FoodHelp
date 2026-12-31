@@ -1,6 +1,8 @@
 package com.foodhelp.app.feature.hogar.data
 
 import com.foodhelp.app.core.network.ApiErrorParser
+import com.foodhelp.app.feature.alertas.data.AlertasRepositorio
+import com.foodhelp.app.feature.inventario.data.InventarioRepositorio
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,4 +21,11 @@ object HogarModulo {
     @Singleton
     fun provideHogarRepositorio(api: HogarApi, errorParser: ApiErrorParser): HogarRepositorio =
         HogarRepositorioImpl(api, errorParser)
+
+    @Provides
+    @Singleton
+    fun provideLimpiadorDatosHogar(
+        inventarioRepositorio: InventarioRepositorio,
+        alertasRepositorio: AlertasRepositorio
+    ): LimpiadorDatosHogar = LimpiadorDatosHogarImpl(inventarioRepositorio, alertasRepositorio)
 }

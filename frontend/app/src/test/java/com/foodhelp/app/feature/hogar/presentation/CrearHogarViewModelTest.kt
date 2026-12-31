@@ -266,6 +266,15 @@ class CrearHogarViewModelTest {
 
         override suspend fun unirseAHogar(codigoHogar: String): ApiResult<Hogar> =
             throw IllegalStateException("No usado en CrearHogarViewModel")
+
+        override suspend fun obtenerHogar(codigoHogar: String): ApiResult<Hogar> =
+            throw IllegalStateException("No usado en CrearHogarViewModel")
+
+        override suspend fun expulsarMiembro(usuarioId: String): ApiResult<Unit> =
+            throw IllegalStateException("No usado en CrearHogarViewModel")
+
+        override suspend fun salirDelHogar(): ApiResult<Unit> =
+            throw IllegalStateException("No usado en CrearHogarViewModel")
     }
 
     private class PerfilRepositorioFalso : PerfilRepositorio {

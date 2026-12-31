@@ -115,7 +115,7 @@ fun CodigoCreadoScreen(
     }
 }
 
-private fun compartirCodigo(context: Context, codigoHogar: String) {
+internal fun compartirCodigo(context: Context, codigoHogar: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(
@@ -130,7 +130,7 @@ private fun compartirCodigo(context: Context, codigoHogar: String) {
     context.startActivity(chooser)
 }
 
-private fun copiarCodigo(context: Context, codigoHogar: String) {
+internal fun copiarCodigo(context: Context, codigoHogar: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(
         ClipData.newPlainText(

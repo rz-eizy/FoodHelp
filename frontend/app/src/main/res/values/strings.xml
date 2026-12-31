@@ -175,6 +175,9 @@
     <string name="hogar_compartir_titulo">Compartir código del hogar</string>
     <string name="hogar_compartir_texto">Súmate a nuestro hogar en FoodHelp con el código %s.</string>
 
+    <string name="mi_hogar_integrantes">Integrantes</string>
+    <string name="mi_hogar_propietario">Propietario</string>
+
     <string name="reintentar">Reintentar</string>
     <string name="cargando">Cargando</string>
 </resources>

@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.update
 interface AlertasRepositorio {
     val noLeidas: StateFlow<Int>
 
+    fun limpiarDatosHogar() = Unit
+
     suspend fun obtenerAlertas(
         leida: Boolean?,
         pagina: Int,
@@ -32,6 +34,10 @@ class AlertasRepositorioImpl @Inject constructor(
 ) : AlertasRepositorio {
     private val _noLeidas = MutableStateFlow(0)
     override val noLeidas: StateFlow<Int> = _noLeidas.asStateFlow()
+
+    override fun limpiarDatosHogar() {
+        _noLeidas.value = 0
+    }
 
     override suspend fun obtenerAlertas(
         leida: Boolean?,

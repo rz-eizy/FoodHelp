@@ -125,6 +125,69 @@ class HogarRepositorioTest {
     }
 
     @Test
+    fun obtenerHogarPidePorCodigoYMapeaIntegrantes() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "id": "e4b9d032-124b-4a5f-9562-b9e7bdfa1832",
+                  "nombre": "Casa de Campo",
+                  "codigoHogar": "K7W9MNP2QR",
+                  "esPropietario": true,
+                  "usuarios": [
+                    {
+                      "id": "c1f7b82e-9d21-4f76-88a1-5f053e1ad944",
+                      "nombre": "Ana Gómez",
+                      "esPropietario": true
+                    },
+                    {
+                      "id": "9f8432a1-55bb-4770-bc10-1845bbcd4123",
+                      "nombre": "Carlos López",
+                      "esPropietario": false
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        )
+
+        val resultado = repositorio.obtenerHogar("K7W9MNP2QR")
+
+        val hogar = (resultado as ApiResult.Exito).datos
+        assertEquals("Casa de Campo", hogar.nombre)
+        assertEquals(2, hogar.usuarios.size)
+        assertEquals("Ana Gómez", hogar.usuarios.first().nombre)
+        assertTrue(hogar.usuarios.first().esPropietario)
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/hogares/K7W9MNP2QR", request.path)
+    }
+
+    @Test
+    fun expulsarMiembroEnviaDeleteYExitoCon204() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        val resultado = repositorio.expulsarMiembro("9f8432a1-55bb-4770-bc10-1845bbcd4123")
+
+        assertTrue(resultado is ApiResult.Exito)
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/hogares/miembros/9f8432a1-55bb-4770-bc10-1845bbcd4123", request.path)
+    }
+
+    @Test
+    fun salirDelHogarEnviaPostYExitoCon204() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        val resultado = repositorio.salirDelHogar()
+
+        assertTrue(resultado is ApiResult.Exito)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/hogares/salir", request.path)
+    }
+
+    @Test
     fun propagaElErrorDelServidor() = runTest {
         server.enqueue(
             MockResponse().setResponseCode(409)
