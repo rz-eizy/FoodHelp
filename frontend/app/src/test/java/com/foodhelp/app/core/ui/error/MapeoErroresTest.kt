@@ -49,6 +49,14 @@ class MapeoErroresTest {
     }
 
     @Test
+    fun `alerta no encontrada pide recargar alertas`() {
+        val mapeado = mapearError(error(CodigoError.ALERTA_NO_ENCONTRADA, statusCode = 404))
+
+        assertEquals(R.string.error_alerta_no_encontrada, mapeado.mensaje)
+        assertEquals(AccionError.RECARGAR_ALERTAS, mapeado.accion)
+    }
+
+    @Test
     fun `sin conexion o timeout pide reintentar`() {
         val sinConexion = mapearError(error(CodigoError.SIN_CONEXION))
         val timeout = mapearError(error(CodigoError.TIEMPO_AGOTADO))
