@@ -7,4 +7,8 @@
         <item quantity="one">Vence en %d día</item>
         <item quantity="other">Vence en %d días</item>
     </plurals>
+    <plurals name="recetas_faltan_ingredientes">
+        <item quantity="one">Te falta %d ingrediente</item>
+        <item quantity="other">Te faltan %d ingredientes</item>
+    </plurals>
 </resources>

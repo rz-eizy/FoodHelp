@@ -44,6 +44,7 @@ import com.foodhelp.app.feature.hogar.presentation.UnirseHogarRoute
 import com.foodhelp.app.feature.inventario.presentation.DetalleProductoRoute
 import com.foodhelp.app.feature.inventario.presentation.EditarProductoRoute
 import com.foodhelp.app.feature.inventario.presentation.InventarioRoute
+import com.foodhelp.app.feature.recetas.presentation.RecetasRoute
 import kotlinx.coroutines.launch
 
 @Composable
@@ -71,6 +72,7 @@ fun FoodHelpApp(
 
     fun irALogin(sesionExpirada: Boolean) {
         if (navController.currentDestination?.hasRoute<Ruta.Login>() == true) return
+        limpiadorDatosHogar.limpiar()
         navController.navegarLimpiandoPila(Ruta.Login)
         if (sesionExpirada) {
             scope.launch { snackbarHostState.showSnackbar(mensajeSesionExpirada) }
@@ -267,14 +269,23 @@ fun FoodHelpApp(
                 )
             }
             composable<Ruta.Recetas> {
-                PantallaProvisional(titulo = stringResource(R.string.pestana_recetas))
+                RecetasRoute(
+                    onIrADetalle = { recetaId ->
+                        navController.navigate(Ruta.DetalleReceta(recetaId)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onIrALogin = { irALogin(sesionExpirada = true) },
+                    onIrABienvenidaHogar = { irABienvenidaHogar() },
+                    onSnackbar = mostrarSnackbar
+                )
             }
             composable<Ruta.DetalleReceta> {
                 PantallaProvisional(titulo = stringResource(R.string.pantalla_detalle_receta))
             }
             composable<Ruta.Cuenta> {
                 CuentaRoute(
-                    onIrALogin = { navController.navegarLimpiandoPila(Ruta.Login) },
+                    onIrALogin = { irALogin(sesionExpirada = false) },
                     onSnackbar = mostrarSnackbar
                 )
             }
