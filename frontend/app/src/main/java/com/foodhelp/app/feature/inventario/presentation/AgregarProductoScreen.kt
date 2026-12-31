@@ -269,7 +269,7 @@ fun ContenidoAgregarProducto(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SelectorFechaDialog(
+internal fun SelectorFechaDialog(
     fechaSeleccionada: LocalDate,
     hoy: LocalDate,
     onSeleccionar: (LocalDate) -> Unit,

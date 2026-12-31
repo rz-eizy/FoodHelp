@@ -20,6 +20,12 @@ interface InventarioApi {
     @POST("api/inventario")
     suspend fun crearArticulo(@Body request: CrearArticuloRequestDto): ArticuloDto
 
+    @PATCH("api/inventario/{articuloId}")
+    suspend fun actualizarArticulo(
+        @Path("articuloId") articuloId: String,
+        @Body request: ActualizarArticuloRequestDto
+    ): ArticuloDto
+
     @PATCH("api/inventario/{articuloId}/restar")
     suspend fun restarCantidad(
         @Path("articuloId") articuloId: String,

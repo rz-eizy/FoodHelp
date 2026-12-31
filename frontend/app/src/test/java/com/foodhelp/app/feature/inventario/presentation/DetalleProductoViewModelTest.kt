@@ -9,6 +9,7 @@ import com.foodhelp.app.core.session.TokenStore
 import com.foodhelp.app.core.ui.error.MensajeError
 import com.foodhelp.app.feature.inventario.data.InventarioRepositorio
 import com.foodhelp.app.feature.inventario.domain.Articulo
+import com.foodhelp.app.feature.inventario.domain.CambiosArticulo
 import com.foodhelp.app.feature.inventario.domain.Categoria
 import java.time.Clock
 import java.time.Instant
@@ -303,6 +304,11 @@ class DetalleProductoViewModelTest {
             ultimaCantidadRestada = cantidad
             return resultadoRestar ?: error(CodigoError.ERROR_INTERNO)
         }
+
+        override suspend fun actualizarArticulo(
+            articuloId: String,
+            cambios: CambiosArticulo
+        ): ApiResult<Articulo> = error(CodigoError.ERROR_INTERNO)
     }
 }
 

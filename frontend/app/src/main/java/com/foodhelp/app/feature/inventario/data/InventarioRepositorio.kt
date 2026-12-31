@@ -4,6 +4,7 @@ import com.foodhelp.app.core.network.ApiErrorParser
 import com.foodhelp.app.core.network.ApiResult
 import com.foodhelp.app.core.network.safeApiCall
 import com.foodhelp.app.feature.inventario.domain.Articulo
+import com.foodhelp.app.feature.inventario.domain.CambiosArticulo
 import com.foodhelp.app.feature.inventario.domain.Categoria
 import java.time.LocalDate
 import javax.inject.Inject
@@ -28,6 +29,11 @@ interface InventarioRepositorio {
     ): ApiResult<Articulo>
 
     suspend fun restarCantidad(articuloId: String, cantidad: Int = 1): ApiResult<Articulo>
+
+    suspend fun actualizarArticulo(
+        articuloId: String,
+        cambios: CambiosArticulo
+    ): ApiResult<Articulo>
 }
 
 class InventarioRepositorioImpl @Inject constructor(
@@ -107,6 +113,22 @@ class InventarioRepositorioImpl @Inject constructor(
 
             is ApiResult.Error -> resultado
         }
+
+    override suspend fun actualizarArticulo(
+        articuloId: String,
+        cambios: CambiosArticulo
+    ): ApiResult<Articulo> = when (
+        val resultado = safeApiCall(errorParser) {
+            api.actualizarArticulo(articuloId, cambios.aDto())
+        }
+    ) {
+        is ApiResult.Exito -> {
+            notificarCambio()
+            ApiResult.Exito(resultado.datos.aDominio())
+        }
+
+        is ApiResult.Error -> resultado
+    }
 
     private fun notificarCambio() {
         _revision.update { it + 1 }
